@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Prüfung der Abschottung</title>
+		<style>
+			body {
+				margin: 0;
+				padding: 16px;
+				background: #0f1519;
+				color: #d8e0e5;
+				font:
+					15px/1.5 ui-monospace,
+					Consolas,
+					monospace;
+			}
+			h1 {
+				margin: 0 0 12px;
+				font-size: 17px;
+			}
+			ul {
+				margin: 0;
+				padding: 0;
+				list-style: none;
+			}
+			li {
+				padding: 4px 0;
+			}
+			.good {
+				color: #93dcae;
+			}
+			.bad {
+				color: #ff9b8f;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Prüfung der Abschottung</h1>
+		<ul id="results"></ul>
+		<script>
+			const list = document.getElementById('results');
+			function report(good, text) {
+				const item = document.createElement('li');
+				const mark = document.createElement('strong');
+				mark.className = good ? 'good' : 'bad';
+				mark.textContent = good ? 'gut' : 'FEHLER';
+				item.append(mark, ' ' + text);
+				list.append(item);
+			}
+			function blocked(action) {
+				try {
+					action();
+					return false;
+				} catch {
+					return true;
+				}
+			}
+			report(true, 'JavaScript der Seite läuft');
+			report(window.origin === 'null', 'Seite hat keine eigene Herkunft');
+			report(
+				blocked(() => localStorage.length),
+				'Browser-Speicher ist gesperrt'
+			);
+			report(
+				blocked(() => document.cookie),
+				'Cookies sind gesperrt'
+			);
+			if (window.parent !== window) {
+				report(
+					blocked(() => window.parent.document.title),
+					'Umgebende Seite ist nicht lesbar'
+				);
+			}
+		</script>
+		<script src="/probe/probe.js"></script>
+	</body>
+</html>

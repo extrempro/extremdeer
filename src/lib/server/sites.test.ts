@@ -1,0 +1,66 @@
+import { globSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { HEALTH_ROUTE, readOrigins, siteForHost, siteForRoute } from './sites.ts';
+
+const env = {
+	PORTAL_ORIGIN: 'https://portal.example.com',
+	ADMIN_ORIGIN: 'https://verwaltung.example.com',
+	CONTENT_ORIGIN: 'https://inhalte.example.com'
+};
+
+describe('readOrigins', () => {
+	it('reads three addresses, trailing slash allowed', () => {
+		expect(readOrigins({ ...env, PORTAL_ORIGIN: 'https://portal.example.com/' }).portal).toBe(
+			'https://portal.example.com'
+		);
+	});
+	it.each([
+		['missing', { ...env, ADMIN_ORIGIN: undefined }],
+		['not an address', { ...env, ADMIN_ORIGIN: 'verwaltung' }],
+		['with a path', { ...env, ADMIN_ORIGIN: 'https://portal.example.com/verwaltung' }],
+		['other scheme', { ...env, ADMIN_ORIGIN: 'ftp://verwaltung.example.com' }],
+		['same address twice', { ...env, CONTENT_ORIGIN: env.PORTAL_ORIGIN }],
+		['same host, other port', { ...env, CONTENT_ORIGIN: 'https://portal.example.com:8443' }]
+	])('refuses to start: %s', (_, wrong) => {
+		expect(() => readOrigins(wrong)).toThrow();
+	});
+});
+
+describe('siteForHost', () => {
+	const all = readOrigins(env);
+	it('knows the three host names', () => {
+		expect(siteForHost(all, 'portal.example.com')).toBe('portal');
+		expect(siteForHost(all, 'VERWALTUNG.example.com')).toBe('admin');
+		expect(siteForHost(all, 'inhalte.example.com')).toBe('content');
+	});
+	it.each([
+		'',
+		'example.com',
+		'x.portal.example.com',
+		'portal.example.com.evil.example',
+		'127.0.0.1'
+	])('rejects %s', (host) => expect(siteForHost(all, host)).toBeNull());
+});
+
+describe('siteForRoute', () => {
+	it('assigns every route of the app to exactly one address', () => {
+		const files = globSync('src/routes/**/+{page.svelte,page.server.ts,page.ts,server.ts}');
+		const routes = files.map((f) => '/' + f.split('/').slice(2, -1).join('/'));
+		expect(routes.length).toBeGreaterThan(4);
+		const table = Object.fromEntries(
+			routes.filter((r) => r !== HEALTH_ROUTE).map((r) => [r, siteForRoute(r)])
+		);
+		// New route? Add it here with the address it may be served on.
+		expect(table).toEqual({
+			'/(portal)': 'portal',
+			'/(portal)/neuigkeiten': 'portal',
+			'/verwaltung': 'admin',
+			'/(inhalte)/probe': 'content',
+			'/(inhalte)/probe/probe.js': 'content'
+		});
+	});
+	it('does not serve routes nobody assigned', () => {
+		expect(siteForRoute('/neu')).toBeNull();
+		expect(siteForRoute('/verwaltung-alt')).toBeNull();
+	});
+});
