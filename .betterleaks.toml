@@ -1,0 +1,11 @@
+# Betterleaks (Secret-Scan über den ganzen Git-Verlauf), Standardregeln plus
+# Ausnahmen für bekannte Testwerte. Nur genaue Werte, keine ganzen Dateien.
+title = "extremdeer"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Erfundenes Geheimnis im Test der Prüfseite"
+regexTarget = "secret"
+regexes = ['''^geheim-123$''']

@@ -1,0 +1,222 @@
+/* Terminal look, scheme "Nacht" (docs/design.md). More schemes follow in stage 3. */
+:root {
+	--bg: #0f1519;
+	--ink: #d8e0e5;
+	--mut: #a7b5bf;
+	--line: #2b3842;
+	--acc: #74d4e0;
+	--ok: #93dcae;
+	--warn: #ffc199;
+	--field: #a7b5bf;
+
+	--gap-1: 4px;
+	--gap-2: 8px;
+	--gap-3: 12px;
+	--gap-4: 16px;
+	--gap-6: 24px;
+	--gap-8: 32px;
+	--target: 44px;
+	color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	min-width: 0;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font:
+		16px/1.55 'JetBrains Mono',
+		ui-monospace,
+		Consolas,
+		monospace;
+	overflow-wrap: anywhere;
+}
+
+.app {
+	display: flex;
+	flex-direction: column;
+	min-height: 100dvh;
+	max-width: 1200px;
+	margin: 0 auto;
+	padding: 0 var(--gap-6);
+}
+
+header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--gap-1) var(--gap-4);
+	padding: var(--gap-3) 0;
+	border-bottom: 1px solid var(--line);
+}
+
+.brand,
+.other,
+footer a {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--gap-3);
+	min-height: var(--target);
+	color: inherit;
+	text-decoration: none;
+}
+
+.brand {
+	font-weight: 700;
+}
+
+.brand img {
+	flex: none;
+	image-rendering: pixelated;
+}
+
+.other,
+footer a {
+	color: var(--mut);
+}
+
+.other:hover,
+footer a:hover {
+	color: var(--ink);
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
+main {
+	flex: 1;
+	padding: var(--gap-6) 0 var(--gap-8);
+	outline: none;
+}
+
+footer {
+	position: sticky;
+	bottom: 0;
+	display: flex;
+	justify-content: flex-end;
+	background: var(--bg);
+	border-top: 1px solid var(--line);
+	font-size: 14px;
+}
+
+h1,
+h2,
+h3 {
+	margin: var(--gap-6) 0 var(--gap-2);
+	line-height: 1.3;
+}
+
+h1 {
+	margin-top: 0;
+	font-size: 22px;
+}
+
+h2 {
+	font-size: 18px;
+}
+
+h3 {
+	font-size: 16px;
+}
+
+p,
+ul,
+dl {
+	max-width: 75ch;
+	margin: 0 0 var(--gap-3);
+}
+
+ul {
+	padding-left: var(--gap-6);
+}
+
+a {
+	color: var(--acc);
+	text-underline-offset: 4px;
+}
+
+:focus-visible {
+	outline: 3px solid var(--acc);
+	outline-offset: 2px;
+}
+
+.prompt {
+	font-size: 18px;
+	font-weight: 400;
+}
+
+.host,
+.ok {
+	color: var(--ok);
+}
+
+.warn {
+	color: var(--warn);
+}
+
+.muted {
+	color: var(--mut);
+}
+
+dl {
+	display: grid;
+	grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+	gap: var(--gap-1) var(--gap-4);
+}
+
+dt {
+	color: var(--mut);
+}
+
+dd {
+	margin: 0;
+}
+
+summary {
+	min-height: var(--target);
+	align-content: center;
+	cursor: pointer;
+}
+
+iframe {
+	display: block;
+	width: 100%;
+	max-width: 75ch;
+	height: 300px;
+	margin-bottom: var(--gap-3);
+	border: 1px solid var(--field);
+}
+
+.skip {
+	position: absolute;
+	left: var(--gap-4);
+	top: -100px;
+	z-index: 2;
+	padding: var(--gap-2) var(--gap-4);
+	background: var(--ink);
+	color: var(--bg);
+}
+
+.skip:focus {
+	top: var(--gap-2);
+}
+
+@media (max-width: 700px) {
+	.app {
+		padding: 0 var(--gap-4);
+	}
+
+	dl {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	dd {
+		margin-bottom: var(--gap-2);
+	}
+}

@@ -1,0 +1,34 @@
+# Betrieb hinter dem VPN-Reverse-Proxy (TLS), fertiges Image aus der GitHub Container Registry.
+# Werte kommen aus .env (Vorlage: .env.example). Keine Secrets ins Repo.
+# Selbst bauen: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+# Anleitung: docs/inbetriebnahme.md
+
+services:
+  app:
+    image: ghcr.io/extrempro/extremdeer:${EXTREMDEER_VERSION:?EXTREMDEER_VERSION fehlt in .env}
+    restart: unless-stopped
+    environment:
+      PORTAL_ORIGIN: ${PORTAL_ORIGIN:?PORTAL_ORIGIN fehlt in .env}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:?ADMIN_ORIGIN fehlt in .env}
+      CONTENT_ORIGIN: ${CONTENT_ORIGIN:?CONTENT_ORIGIN fehlt in .env}
+      # Kopffeld, in dem der Proxy den Anmeldenamen mitschickt (leer: nicht eingerichtet)
+      IDENTITY_HEADER: ${IDENTITY_HEADER:-}
+      NODE_OPTIONS: --max-old-space-size=384
+    ports:
+      # Nur für den Reverse Proxy erreichbar machen, nie für das ganze Netz (docs/inbetriebnahme.md)
+      - '${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000'
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 200
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'

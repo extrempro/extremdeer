@@ -1,0 +1,26 @@
+# GitHub Actions und Docker-Basis-Image gebündelt einmal im Monat, npm nur bei
+# Sicherheitsupdates (open-pull-requests-limit 0). Neue Versionen erst nach 7 Tagen.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: npm
+    directories: ['/', '/e2e']
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 0

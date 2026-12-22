@@ -1,0 +1,28 @@
+# Sicherheitskritische Pfade: Ändert ein Pull Request eine dieser Dateien, muss er
+# docs/sicherheit.md ergänzen. Glob-Muster, eins pro Zeile; * passt auch über / hinweg.
+# Keine eckigen Klammern verwenden: Sie wirken als Zeichenklasse.
+
+# Trennung der Adressen, Anmeldung, Header
+src/hooks.server.ts
+src/app.html
+src/lib/server/*
+src/routes/verwaltung/*
+src/routes/(inhalte)/*
+src/routes/health/*
+vite.config.ts
+static/*
+
+# Betrieb und Lieferkette
+Dockerfile
+.dockerignore
+docker-compose.yml
+docker-compose.build.yml
+.env.example
+package.json
+package-lock.json
+.npmrc
+.github/*
+scripts/*
+
+# Arbeitsregeln
+CLAUDE.md

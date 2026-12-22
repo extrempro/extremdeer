@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Rauchtest des Containers mit der echten docker-compose.yml (CI, Job „docker“):
+# Image bauen, starten, healthy; Port nur auf APP_BIND; kein root; Dateisystem
+# schreibgeschützt; drei Adressen getrennt; Version stimmt.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export COMPOSE_PROJECT_NAME=extremdeer-ci
+ENV=.env.ci
+cat >"$ENV" <<ENVDATEI
+EXTREMDEER_VERSION=lokal
+PORTAL_ORIGIN=http://portal.localhost:3998
+ADMIN_ORIGIN=http://verwaltung.localhost:3998
+CONTENT_ORIGIN=http://inhalte.localhost:3998
+APP_BIND=127.0.0.1
+APP_PORT=3998
+ENVDATEI
+dc() { docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file "$ENV" "$@"; }
+aufraeumen() { dc down -v --remove-orphans >/dev/null 2>&1 || true; rm -f "$ENV"; }
+trap aufraeumen EXIT
+fehler() { echo "::error::$1"; dc logs --no-color --tail=100 app || true; exit 1; }
+
+dc config --quiet || fehler "docker-compose.yml ungültig"
+dc build --quiet app
+dc up -d --wait --wait-timeout 120 app || fehler "Container nicht healthy"
+
+version=$(sed -n 's/^\t"version": "\(.*\)",$/\1/p' package.json)
+curl -fsS http://127.0.0.1:3998/health | grep -qF "\"version\":\"$version\"" || fehler "Version $version läuft nicht"
+ss -ltn | grep -q '127.0.0.1:3998' || fehler "Port nicht auf 127.0.0.1"
+ss -ltn | grep -qE '0\.0\.0\.0:3998|\[::\]:3998' && fehler "Port auf allen Adressen offen"
+[ "$(dc exec -T app id -u)" != "0" ] || fehler "App läuft als root"
+dc exec -T app sh -c 'touch /app/x 2>/dev/null' && fehler "Dateisystem der App beschreibbar"
+dc exec -T app sh -c 'command -v npm' >/dev/null && fehler "npm im Image"
+
+status() { curl -s -o /dev/null -w '%{http_code}' -H "Host: $1.localhost:3998" "http://127.0.0.1:3998$2"; }
+erwartet() {
+	local ist
+	ist=$(status "$1" "$2")
+	[ "$ist" = "$3" ] || fehler "$1$2 antwortet mit $ist statt $3"
+}
+erwartet portal / 200
+erwartet portal /verwaltung 404
+erwartet portal /probe 404
+erwartet verwaltung /verwaltung 200
+erwartet verwaltung /probe 404
+erwartet inhalte /probe 200
+erwartet inhalte /verwaltung 404
+erwartet fremd / 421
+
+# Ohne die drei Adressen darf die App nicht starten
+if timeout 20 docker run --rm ghcr.io/extrempro/extremdeer:lokal >/dev/null 2>&1; then
+	fehler "App startet ohne Adressen"
+fi
+echo "Container-Rauchtest bestanden."
