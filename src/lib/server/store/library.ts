@@ -6,10 +6,12 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { DatabaseSync } from 'node:sqlite';
 import { openDatabase, transaction } from './db.ts';
-import { inspect, type Kind, type Report } from './inspect.ts';
+import { inspect, newExtract, type Extract, type Kind, type Report } from './inspect.ts';
 import { LIMITS } from './limits.ts';
 import type { Link } from './links.ts';
+import { closest, fold, mark, snippet, wordsOf, type Part } from './search.ts';
 import { Problem } from './problem.ts';
+import type { Section } from './sections.ts';
 import { cleanEmoji, cleanText } from './text.ts';
 import { extension, typeOf } from './types.ts';
 import { cleanPath, dropOuterFolder, listZip, unpack } from './zip.ts';
@@ -56,8 +58,21 @@ export type LiveItem = Pick<
 	Item,
 	'key' | 'title' | 'description' | 'kind' | 'emoji' | 'color' | 'updated'
 >;
+/** A found item: marked title, and the best place in its text */
+export type Hit = {
+	key: string;
+	title: Part[];
+	description: Part[];
+	place: { path: string; anchor: string; heading: Part[]; text: Part[] } | null;
+};
+export type Result = {
+	hits: Hit[];
+	/** word somebody typed → word that was used instead */
+	instead: [string, string][];
+};
 export type StoredFile = { disk: string; type: string; size: number; tag: string };
 
+type FoundSection = { id: number; token: string; found: number[]; score: number };
 const KINDS: Kind[] = ['handbuch', 'werkzeug', 'doku'];
 const DAY = 24 * 60 * 60 * 1000;
 const strict = new TextDecoder('utf-8', { fatal: true });
@@ -406,7 +421,7 @@ export class Library {
 				type === 'zip'
 					? await this.unpackAll(dir, original)
 					: await this.single(dir, original, fileName);
-			const links = new Map<string, Link>();
+			const extract = newExtract();
 			const report = await inspect(
 				files.entries.map((f, i) => ({
 					path: f.path,
@@ -414,13 +429,13 @@ export class Library {
 					read: () => readFile(join(dir, String(i)))
 				})),
 				files.outer,
-				links
+				extract
 			);
 			const types: string[] = [];
 			for (const [i, f] of files.entries.entries())
 				types.push(await this.contentType(f, join(dir, String(i))));
 			transaction(this.db, () => {
-				this.saveLinks(token, links);
+				this.saveExtract(token, extract);
 				this.db
 					.prepare(
 						'INSERT INTO staged (token, file_name, size, report, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)'
@@ -563,15 +578,26 @@ export class Library {
 			: null;
 	}
 
-	// --- Links out of the content -------------------------------------------
+	// --- Links and text for the portal -------------------------------------------
 
-	private saveLinks(token: string, links: Map<string, Link>): void {
+	private saveExtract(token: string, { links, sections }: Extract): void {
+		this.forgetExtract(token);
 		this.db
-			.prepare('INSERT OR REPLACE INTO extract (token, links) VALUES (?, ?)')
+			.prepare('INSERT INTO extract (token, links) VALUES (?, ?)')
 			.run(token, JSON.stringify([...links.values()]));
+		const insert = this.db.prepare(
+			'INSERT INTO section (token, path, anchor, heading, text, find_heading, find_text) VALUES (?, ?, ?, ?, ?, ?, ?)'
+		);
+		for (const s of sections)
+			insert.run(token, s.path, s.anchor, s.heading, s.text, fold(s.heading), fold(s.text));
 	}
 
-	/** Versions from before 0.3.0. Runs once after the start. */
+	private forgetExtract(token: string): void {
+		this.db.prepare('DELETE FROM extract WHERE token = ?').run(token);
+		this.db.prepare('DELETE FROM section WHERE token = ?').run(token);
+	}
+
+	/** Versions an older app took in. Runs once after the start. */
 	async readMissing(): Promise<void> {
 		const missing = this.db
 			.prepare('SELECT token FROM version WHERE token NOT IN (SELECT token FROM extract)')
@@ -580,16 +606,16 @@ export class Library {
 			const files = this.db
 				.prepare('SELECT path, number, size FROM file WHERE token = ? ORDER BY number')
 				.all(token) as { path: string; number: number; size: number }[];
-			const links = new Map<string, Link>();
+			const extract = newExtract();
 			const read = (n: number) => () => readFile(join(this.dir(token), String(n)));
 			await inspect(
 				files.map((f) => ({ ...f, read: read(f.number) })),
 				null,
-				links
+				extract
 			);
 			// Deleted in the meantime? Then leave nothing behind
 			if (this.db.prepare('SELECT 1 FROM version WHERE token = ?').get(token))
-				this.saveLinks(token, links);
+				transaction(this.db, () => this.saveExtract(token, extract));
 		}
 	}
 
@@ -606,18 +632,147 @@ export class Library {
 			.map((r) => ({ ...r })) as LiveItem[];
 	}
 
-	/** One published item with its links, null when there is none (any more) */
-	liveItem(key: string): { item: LiveItem; links: Link[]; markdown: boolean } | null {
+	/**
+	 * One published item with its links, null when there is none (any more).
+	 * `page`: which of its pages to open; one that does not exist opens the first
+	 */
+	liveItem(
+		key: string,
+		page: string | null = null
+	): { item: LiveItem; links: Link[]; page: string; markdown: boolean } | null {
 		const item = this.db.prepare(`${this.selectLive} AND i.key = ?`).get(key);
 		const place = item && this.locate(key);
 		if (!place) return null;
 		const row = this.db.prepare('SELECT links FROM extract WHERE token = ?').get(place.token) as
 			{ links: string } | undefined;
+		const known = page !== null && this.file(place.token, page) !== null;
 		return {
 			item: { ...item } as LiveItem,
+			page: known ? page : '',
 			links: row ? JSON.parse(row.links) : [],
-			markdown: extension(place.start) === 'md'
+			markdown: extension(known ? page : place.start) === 'md'
 		};
+	}
+
+	/**
+	 * Every word must stand somewhere in the item: title, description or text. Best
+	 * first. Looks only at what is published, in the version that is current.
+	 */
+	search(query: string, titleOnly = false): Result {
+		let words = wordsOf(query);
+		if (!words.length) return { hits: [], instead: [] };
+		const items = this.db
+			.prepare(
+				'SELECT i.key, i.title, i.description, v.token FROM item i JOIN version v ON v.id = i.version_id WHERE i.live = 1 AND i.trashed_at IS NULL'
+			)
+			.all()
+			.map((row) => {
+				const r = row as { key: string; title: string; description: string; token: string };
+				return { ...r, inTitle: fold(r.title), about: fold(r.description) };
+			});
+		let sections = titleOnly ? [] : this.findSections(words);
+		const known = (word: string, i: number) =>
+			items.some((x) => x.inTitle.includes(word) || (!titleOnly && x.about.includes(word))) ||
+			sections.some((s) => s.found[i]);
+
+		// Nobody wrote this word: take the closest one and say so
+		const instead: [string, string][] = [];
+		words = words.map((word, i) => {
+			if (known(word, i)) return word;
+			const other = closest(word, this.vocabulary(items, titleOnly));
+			if (other) instead.push([word, other.show]);
+			return other?.use ?? word;
+		});
+		if (instead.length && !titleOnly) sections = this.findSections(words);
+
+		const byToken = new Map<string, FoundSection[]>();
+		for (const s of sections) {
+			const list = byToken.get(s.token);
+			if (list) list.push(s);
+			else byToken.set(s.token, [s]);
+		}
+		const ranked = items.flatMap((item) => {
+			const own = byToken.get(item.token) ?? [];
+			let score = 0;
+			for (const [i, word] of words.entries()) {
+				const title = item.inTitle.includes(word);
+				const about = !titleOnly && item.about.includes(word);
+				const count = own.reduce((n, s) => n + Number(s.found[i] > 0), 0);
+				if (!title && !about && !count) return [];
+				score += (title ? 100 : 0) + (about ? 20 : 0) + Math.min(count, 10);
+			}
+			let best: FoundSection | null = null;
+			for (const s of own) if (!best || s.score > best.score) best = s;
+			return [{ item, score: score + (best?.score ?? 0), best }];
+		});
+		ranked.sort((a, b) => b.score - a.score || (a.item.title < b.item.title ? -1 : 1));
+		const read = this.db.prepare('SELECT path, anchor, heading, text FROM section WHERE id = ?');
+		return {
+			instead,
+			hits: ranked.slice(0, LIMITS.hits).map(({ item, best }) => {
+				const s = best && (read.get(best.id) as Section | undefined);
+				return {
+					key: item.key,
+					title: mark(item.title, words),
+					description: mark(item.description, words),
+					place: s
+						? {
+								path: s.path,
+								anchor: s.anchor,
+								heading: mark(s.heading, words),
+								text: snippet(s.text, words)
+							}
+						: null
+				};
+			})
+		};
+	}
+
+	/** Sections with at least one of the words. A hit in the heading counts more. */
+	private findSections(words: string[]): FoundSection[] {
+		const columns = words
+			.map(
+				(_, i) =>
+					`(instr(s.find_heading, ?${i + 1}) > 0) * 5 + (instr(s.find_text, ?${i + 1}) > 0) AS w${i}`
+			)
+			.join(', ');
+		const any = words.map((_, i) => `w${i}`).join(' + ');
+		const rows = this.db
+			.prepare(
+				`SELECT * FROM (
+					SELECT s.id, s.token, ${columns}
+					FROM item i JOIN version v ON v.id = i.version_id JOIN section s ON s.token = v.token
+					WHERE i.live = 1 AND i.trashed_at IS NULL
+				) WHERE ${any} > 0 ORDER BY id`
+			)
+			.all(...words) as Record<string, string | number>[];
+		return rows.map((row) => {
+			const found = words.map((_, i) => Number(row[`w${i}`]));
+			return {
+				id: Number(row.id),
+				token: String(row.token),
+				found,
+				// All words in one place is worth more than one word often
+				score: found.reduce((a, b) => a + b, 0) + 10 * found.filter(Boolean).length
+			};
+		});
+	}
+
+	/** Words to compare a typing mistake with: titles, descriptions, headings */
+	private *vocabulary(items: { title: string; description: string }[], titleOnly: boolean) {
+		for (const item of items) {
+			yield item.title;
+			if (!titleOnly) yield item.description;
+		}
+		if (titleOnly) return;
+		const headings = this.db
+			.prepare(
+				`SELECT DISTINCT s.heading
+				FROM item i JOIN version v ON v.id = i.version_id JOIN section s ON s.token = v.token
+				WHERE i.live = 1 AND i.trashed_at IS NULL LIMIT 20000`
+			)
+			.iterate();
+		for (const row of headings) yield String(row.heading);
 	}
 
 	liveOriginal(key: string): ReturnType<Library['original']> {
@@ -677,7 +832,7 @@ export class Library {
 	private forget(tokens: string[]): void {
 		for (const token of tokens) {
 			this.db.prepare('DELETE FROM file WHERE token = ?').run(token);
-			this.db.prepare('DELETE FROM extract WHERE token = ?').run(token);
+			this.forgetExtract(token);
 		}
 	}
 

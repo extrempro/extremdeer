@@ -181,11 +181,6 @@ a {
 	outline-offset: 2px;
 }
 
-.prompt {
-	font-size: 18px;
-	font-weight: 400;
-}
-
 .host,
 .ok {
 	color: var(--ok);
@@ -468,6 +463,156 @@ input.short {
 }
 
 /* --- Portal: list and reading --- */
+.search {
+	margin-bottom: var(--gap-4);
+}
+
+.prompt {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 var(--gap-3);
+	border-bottom: 1px solid var(--line);
+	font-size: 18px;
+}
+
+.prompt:focus-within {
+	border-bottom-color: var(--acc);
+	box-shadow: 0 1px 0 var(--acc);
+}
+
+.prompt input[type='search'] {
+	flex: 1 1 12rem;
+	width: auto;
+	padding: 0;
+	border: 0;
+	outline: 0;
+	appearance: none;
+	caret-color: var(--acc);
+}
+
+.prompt input::-webkit-search-cancel-button {
+	display: none;
+}
+
+.filter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: var(--gap-3) var(--gap-4);
+	padding: var(--gap-3) 0;
+	border-bottom: 1px solid var(--line);
+}
+
+.filter[hidden] {
+	display: none;
+}
+
+.filter label:not(.choice) {
+	flex: 0 1 14rem;
+	color: var(--mut);
+	font-size: 14px;
+}
+
+.filter p {
+	flex-basis: 100%;
+	margin: 0;
+}
+
+mark {
+	background: none;
+	color: inherit;
+	font-weight: 700;
+	text-decoration: underline 2px;
+	text-underline-offset: 4px;
+}
+
+.passage {
+	grid-column: 2 / -1;
+	padding-bottom: var(--gap-2);
+}
+
+.list:not(.icons) .passage {
+	grid-column: 1 / -1;
+}
+
+.list .passage a {
+	padding: 0;
+}
+
+.passage p {
+	max-width: 90ch;
+	margin: 0;
+	color: var(--mut);
+}
+
+.passage mark {
+	color: var(--ink);
+}
+
+/* Matrix error: signs drawn over a line, its real text only turns invisible */
+.glitch .title,
+.glitch .about {
+	position: relative;
+	color: transparent !important;
+	text-decoration: none;
+}
+
+.glitch [data-signs]::after {
+	content: attr(data-signs) / '';
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	padding: var(--gap-2) 0;
+	color: var(--ok);
+}
+
+.glitch .title::after {
+	text-shadow: 0 0 8px var(--ok);
+}
+
+.glitch.g0 {
+	transform: translateX(5px);
+}
+
+.glitch.g1 {
+	transform: translateX(-4px) skewX(-6deg);
+}
+
+/* Tube monitor, drawn by src/lib/client/crt.ts */
+/* The page takes its ground along, over the whole window; black shows only at the bent edges */
+.app.tube {
+	background: var(--bg);
+	box-shadow: 0 0 0 100vmax var(--bg);
+}
+
+.crt div {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+}
+
+.crt .ground {
+	z-index: -1;
+	background: #000000;
+}
+
+.crt .glass {
+	z-index: 60;
+	overflow: hidden;
+	opacity: 0;
+	background:
+		repeating-linear-gradient(rgb(0 0 0 / 0.3) 0 1px, transparent 1px 3px),
+		radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.55));
+}
+
+.crt i {
+	position: absolute;
+	inset: 0 0 auto;
+	height: 22vh;
+	background: linear-gradient(transparent, rgb(190 255 220 / 0.13), transparent);
+}
+
 .list {
 	max-width: none;
 	margin: 0 0 var(--gap-4);
@@ -967,6 +1112,19 @@ dialog .buttons {
 	.list li > .kind {
 		grid-column: -3 / -1;
 		padding: 0;
+	}
+
+	.list .passage {
+		grid-column: -3 / -1;
+		padding: var(--gap-1) 0 0;
+	}
+
+	.filter label:not(.choice) {
+		flex: 1 1 9rem;
+	}
+
+	.prompt input[type='search'] {
+		flex-basis: 8rem;
 	}
 
 	.list .open {

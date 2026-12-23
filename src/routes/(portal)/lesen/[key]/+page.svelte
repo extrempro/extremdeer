@@ -8,10 +8,13 @@
 
 	let { data } = $props();
 	const item = $derived(data.item);
-	const address = $derived(`${data.content}/i/${item.key}/`);
+	const address = $derived(
+		`${data.content}/i/${item.key}/${data.page.split('/').map(encodeURIComponent).join('/')}`
+	);
 	// Only Markdown changes its colours; anything else would lose its place for nothing
 	const page = $derived(
-		data.markdown ? `${address}?${SCHEME_KEY}=${scheme.now ?? data.scheme}` : address
+		(data.markdown ? `${address}?${SCHEME_KEY}=${scheme.now ?? data.scheme}` : address) +
+			(data.anchor && `#${encodeURIComponent(data.anchor)}`)
 	);
 </script>
 

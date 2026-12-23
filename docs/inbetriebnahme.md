@@ -59,7 +59,7 @@ Der Name des Volumes hängt vom Projektnamen ab (`docker volume ls`). Wer statt 
 
 Vor einem Update sichern. Eine ältere Version startet nicht mit einer neueren Datenbank.
 
-`EXTREMDEER_VERSION` auf die neue Version setzen und `docker compose up -d` (oder Git-Sync). Unten rechts auf der Seite steht, welche Version läuft. Zurück geht es genauso, solange sich die Datenbank nicht geändert hat. **0.3.0 ändert sie:** Zurück auf 0.2.0 geht es nur mit der Sicherung von vorher.
+`EXTREMDEER_VERSION` auf die neue Version setzen und `docker compose up -d` (oder Git-Sync). Unten rechts auf der Seite steht, welche Version läuft. Zurück geht es genauso, solange sich die Datenbank nicht geändert hat. **0.3.0 und 0.4.0 ändern sie:** Zurück geht es dann nur mit der Sicherung von vorher.
 
 Statt einer Nummer geht auch `EXTREMDEER_VERSION=latest`, dann mit `docker compose pull && docker compose up -d`. Empfohlen ist die feste Nummer: Mit `latest` kann ein Update unbemerkt vor der Sicherung kommen.
 

@@ -36,3 +36,22 @@ export function cleanEmoji(value: unknown): string {
 	}
 	return text;
 }
+
+/** UTF-8, or what older Windows programs write */
+export function decodeText(data: Buffer): string {
+	try {
+		return new TextDecoder('utf-8', { fatal: true }).decode(data);
+	} catch {
+		return new TextDecoder('windows-1252').decode(data);
+	}
+}
+
+/** Cuts without leaving half a character, which could not be put into an address */
+export const cut = (text: string, max: number): string =>
+	text.length > max ? text.slice(0, max).replace(/[\ud800-\udbff]$/, '') : text;
+
+/**
+ * Small letters for A to Z only. Unlike toLowerCase() every character keeps its
+ * position ("İ" would become two), so places found in one text fit the other.
+ */
+export const lowerTags = (page: string): string => page.replace(/[A-Z]+/g, (s) => s.toLowerCase());

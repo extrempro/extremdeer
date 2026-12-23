@@ -18,6 +18,7 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 | Ablage | Dateien liegen unter Nummern, Pfade aus dem ZIP erreichen nie das Dateisystem | `library.test.ts` |
 | Entwürfe und Papierkorb | unter der öffentlichen Kennung nicht erreichbar | `library.test.ts`, `verwaltung.spec.ts` |
 | Portal | gibt keine Namen, Dateinamen, Ordner und Vorschau-Kennungen heraus; Links aus Inhalten nur als Text; Original nur als Download | `library.test.ts`, `portal.spec.ts` |
+| Suche | nur Veröffentlichtes in der aktuellen Fassung; Eingabe höchstens 100 Zeichen und 8 Wörter, als Parameter an die Datenbank; Ausgabe nur als Text | `search.test.ts`, `library.test.ts`, `suche.spec.ts` |
 | Markdown | wird nur auf der Inhalte-Adresse und in der Sandbox als HTML ausgeliefert, höchstens 256 KB je Datei, begrenzte Verschachtelung | `markdown.test.ts`, `portal.spec.ts` |
 | Änderungen | Anmeldename, Herkunft und Größe werden zentral geprüft, jede Änderung steht im Protokoll | `hooks.server.ts`, `verwaltung.spec.ts` |
 | Container | nicht root, schreibgeschützt, ohne Rechte, ohne npm, Speicher- und CPU-Grenze | `scripts/ci-container.sh` |
@@ -39,6 +40,16 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 - **HTML in Markdown erlaubt:** Es läuft in derselben Sandbox wie hochgeladenes HTML.
 - **Workflows im Pull Request:** GitHub führt die Fassung aus dem Pull Request aus. Änderungen unter `.github/` beim Merge selbst ansehen.
 - **Werkzeuge der CI:** Semgrep ist auf eine Version festgelegt, seine Unterpakete nicht. Der Job hat nur Leserechte.
+
+## Nachprüfung 0.4.0
+
+Berührt: Suche, Auslesen der Inhalte, Leseseite, Datenbank, Paketdateien. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz und im Browser, nur lokal. Behebbare Funde sind behoben und mit Tests abgesichert; ihre Beschreibung folgt nach dem Ausrollen.
+
+Ohne Fund geprüft: SQL-Injection über die Suche; HTML in Suchwörtern, Textstellen, Überschriften und Sprungmarken; Entwürfe, Zurückgezogenes, Papierkorb und ältere Fassungen über Treffer, Trefferzahl, Vorschläge und Antwortzeit; Sprünge nach außen oder in fremde Inhalte; Trennung der drei Adressen; präparierte ZIP-Dateien; fehlerhafte Parameter.
+
+Nicht geprüft: Verhalten hinter dem echten Proxy, HTTPS, automatisches Löschen im Zeitsprung, Dauerlast.
+
+- **Suche ohne Begrenzung je Person:** Wer das Portal erreicht, kann beliebig oft suchen. Eine Suche dauert bei 20 MB Text unter 0,2 Sekunden.
 
 ## Nachprüfung 0.3.0
 

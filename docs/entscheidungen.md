@@ -2,6 +2,16 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.4.0 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| Suche mit einfachem Textvergleich in SQLite statt Volltextindex | Deutsch hat zusammengesetzte Wörter: „drucker“ soll „Netzwerkdrucker“ finden. 20 MB Text dauern unter 0,1 Sekunden. Wird es deutlich mehr, passt ein Trigramm-Index an dieselbe Stelle. |
+| Text wird beim Hochladen in Abschnitte geschnitten | Der Treffer führt zur Überschrift, nicht nur zum Buch. Höchstens 3.000 Abschnitte und 2 MB Text je Fassung. |
+| Vereinheitlichte Schreibweise zusätzlich gespeichert | „Übersicht“, „uebersicht“ und „ÜBERSICHT“ sind gleich, die Anzeige behält das Original. |
+| Suchwort steht in der Adresse | Teilen, Zurück-Taste und Betrieb ohne JavaScript funktionieren. Folge: siehe [datenschutz.md](datenschutz.md). |
+| Tippfehler nur, wenn es das Wort nirgends gibt | Sonst kämen unerwartete Treffer. Die App sagt, was sie stattdessen gesucht hat. |
+
 ## 0.3.0 – 23.12.2026
 
 | Entscheidung | Grund |

@@ -1,40 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makeZip } from '../../src/lib/server/store/test-zip.ts';
-import { admin, check, content, portal, tap, unique } from './helfer.ts';
+import { admin, check, content, open, portal, publish, tap, unique } from './helfer.ts';
 
 const HTML = (title: string, body: string) =>
 	`<!doctype html><html lang="de"><meta charset="utf-8"><title>${title}</title><h1>${title}</h1>${body}</html>`;
 
-/** Legt einen Inhalt über die Verwaltung an, in einem eigenen Fenster mit Anmeldung */
-async function publish(
-	page: Page,
-	name: string,
-	data: string | Buffer,
-	title: string,
-	live = true
-) {
-	const context = await page
-		.context()
-		.browser()!
-		.newContext({ extraHTTPHeaders: { 'X-Example-User': 'ina@example.com' } });
-	const desk = await context.newPage();
-	await desk.goto(`${admin}/verwaltung/hochladen`);
-	await expect(desk.locator('html[data-ready]')).toBeAttached();
-	await desk
-		.locator('#file')
-		.setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(data) });
-	await desk.getByLabel('Titel *').fill(title);
-	await desk.getByLabel('Beschreibung').fill('Kurz erklärt');
-	await desk
-		.getByRole('button', { name: live ? 'Veröffentlichen' : 'Als Entwurf speichern' })
-		.click();
-	await expect(desk).toHaveURL(/\/verwaltung(\?|$)/);
-	await context.close();
-}
-async function open(page: Page) {
-	await page.goto(portal);
-	await expect(page.locator('html[data-ready]')).toBeAttached();
-}
 const line = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
 
 test('Handbuch in der Liste finden, lesen, herunterladen', async ({ page }) => {

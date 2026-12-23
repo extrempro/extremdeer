@@ -4,6 +4,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ## Unveröffentlicht
 
+## [0.4.0] – 2026-12-23
+
+### Neu
+
+- Suche über Titel, Beschreibung und den Text der Kapitel, schon beim Tippen. Der Treffer führt direkt zur Stelle
+- Findet Wortteile, behandelt „ü“ und „ue“ gleich, verzeiht einen Tippfehler, Wortfolge in Anführungszeichen
+- Filter nach Art und Alter, Reihenfolge, Suche nur in Titeln
+- Pfeiltasten gehen durch die Liste
+- Matrix-Fehler in der Liste und Röhrenmonitor-Effekt, abschaltbar unter „Farben“
+
+### Geändert
+
+- Ältere HTML-Dateien ohne UTF-8 werden bei der Prüfung richtig gelesen
+- Beim ersten Start liest die App alle vorhandenen Fassungen für die Suche ein, die Datenbank wird dadurch größer
+
 ## [0.3.0] – 2026-12-23
 
 ### Neu

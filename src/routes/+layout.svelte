@@ -49,7 +49,7 @@
 		{:else}<a class="other" href={data.admin} rel="external">Verwaltung</a>{/if}
 	</div>
 </header>
-{#if colours}<SchemePicker saved={data.scheme} />{/if}
+{#if colours}<SchemePicker saved={data.scheme} fun={!data.isAdmin} />{/if}
 
 <main id="inhalt" tabindex="-1">
 	{@render children()}
