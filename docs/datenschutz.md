@@ -1,14 +1,14 @@
 # Datenschutz
 
-Stand: Version 0.1.1
+Stand: Version 0.2.0
 
 | Daten | Zweck | Wo | Wer sieht sie | Speicherdauer |
 |---|---|---|---|---|
-| Anmeldename und Adresse aus der eigenen Anfrage | Prüfseite der Verwaltung | nur in der Antwort | die Person selbst | keine Speicherung |
+| Anmeldename, Handlung, Zeitpunkt | Protokoll: nachvollziehen, wer etwas geändert hat | Datenbank | alle Verwaltenden | 12 Monate, danach automatisch gelöscht |
+| Anmeldename je Fassung | zeigen, wer eine Fassung hochgeladen hat | Datenbank | alle Verwaltenden | solange es die Fassung gibt, höchstens die letzten 10 |
+| Anmeldename je offenem Upload | nur die eigene Person kann ihn veröffentlichen | Datenbank | niemand | höchstens 25 Stunden |
+| Anmeldename und Adresse der eigenen Anfrage | Prüfseite | nur in der Antwort | die Person selbst | keine Speicherung |
 
-- Die App speichert in dieser Version nichts, setzt keine Cookies und schreibt keine Aufrufe ins Log.
-- Aufrufe der Lesenden werden auch später nicht ausgewertet.
-
-## Geplant ab Etappe 2
-
-Protokoll der Verwaltung mit Anmeldename, Handlung und Zeitpunkt; 12 Monate, danach automatisch gelöscht; sichtbar für alle Verwaltenden. Es hält Handlungen einzelner Personen fest. **[OFFEN]** Mitbestimmung vor dem Start klären.
+- Keine Cookies, keine Auswertung der Aufrufe, keine Personendaten im Log des Containers.
+- Hochgeladene Inhalte können selbst Personendaten enthalten. Dafür ist verantwortlich, wer sie einstellt; lesen kann sie jeder im internen Netz.
+- **[OFFEN]** Das Protokoll hält Handlungen einzelner Personen fest. Mitbestimmung vor dem Start klären.

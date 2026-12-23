@@ -1,6 +1,6 @@
 # extremdeer – Spezifikation
 
-Stand: Version 0.1.1 · 23.12.2026
+Stand: Version 0.2.0 · 23.12.2026
 
 Kennzeichnung: **Muss** – entschieden · **Vorschlag** – noch nicht bestätigt · **Zurückgestellt** – später · **[OFFEN]** – zu entscheiden.
 
@@ -52,7 +52,8 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Muss** Die Anmeldung übernimmt der Proxy vor der Verwaltungs-Adresse. Den Namen liest die App aus dem Kopffeld `IDENTITY_HEADER`.
 - **Muss** Ohne erkannten Namen gibt es keine verändernden Funktionen: Die Verwaltung lehnt sie zentral ab (403).
 - **Muss** Der Name gilt nur, wenn das Kopffeld genau einmal ankommt, höchstens 200 Zeichen lang ist und keine unsichtbaren Zeichen enthält.
-- **[OFFEN]** Kommt der Name bei Anmeldung per SSO an? Klärt die Prüfseite. Falls nicht: Anmeldung direkt beim Identitätsanbieter (OIDC).
+- Der Name kommt bei Anmeldung per SSO an, geprüft am 23.12.2026.
+- **Muss** Ohne erkannten Namen zeigt die Verwaltung nur die Prüfseite.
 
 ## 5. Funktionen
 
@@ -66,15 +67,27 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Muss** Animiertes Logo, Matrix-Fehler in der Liste, Röhrenmonitor-Effekt alle 60 Sekunden. Ab Werk an, je Person abschaltbar, bei „Bewegung reduzieren“ aus
 - **Muss** Version in der Fußzeile, führt zu den Neuigkeiten – **umgesetzt in 0.1.0**
 
-### 5.2 Verwaltung
+### 5.2 Verwaltung – umgesetzt in 0.2.0
 
-- **Muss** Explorer-Stil: Ordner, Hochladen, Herunterladen, Umbenennen, Verschieben, Papierkorb
-- **Muss** Titel (Pflicht) und Beschreibung (optional) von Hand, nie aus der Datei übernommen
+- **Muss** Explorer-Stil: Ordnerbaum, Liste, Mehrfachauswahl, Sortieren, Suchen in Unterordnern, Verschieben mit Dialog oder Maus. Ordner gibt es nur hier, höchstens 6 Ebenen
+- **Muss** Hochladen von ZIP, HTML oder Markdown, höchstens 100 MB, entpackt 400 MB und 5.000 Dateien. Ein einzelner äußerer Ordner wird übersprungen
+- **Muss** Titel (Pflicht) und Beschreibung (optional) von Hand, nie aus der Datei übernommen; Art wird vorgeschlagen; Titelfarbe zufällig vorbelegt; Emoji optional
+- **Muss** Prüfung vor dem Veröffentlichen: Startseite, Platzhalter, Dateien und Links von fremden Adressen, Verweise ohne Ziel, Nachladen, Browser-Speicher. Hinweise halten nicht auf, Platzhalter verlangen eine Bestätigung
+- **Muss** Entwurf oder veröffentlicht. Entwürfe sind unter ihrer Adresse nicht erreichbar
 - **Muss** Die letzten 10 Fassungen je Inhalt mit Wiederherstellen; der Link bleibt gleich
-- **Muss** Prüfung beim Hochladen: Größe, Pfade, Inhalt, Startseite, Platzhalter, Verbindungen nach außen
-- **Muss** Inhalte ohne Weiterleitung ausliefern (auch `ordner/` ohne Schrägstrich-Korrektur): Die Sperre nach außen blockiert in Inhalten jede Weiterleitung
+- **Muss** Download gibt die hochgeladene Datei unverändert zurück
+- **Muss** Papierkorb 30 Tage, danach automatisch gelöscht. Wird ein Ordner gelöscht, liegen seine Inhalte einzeln im Papierkorb
 - **Muss** Protokoll, 12 Monate
-- **Prüfseite** (0.1.0): Anmeldename, Kopffelder des Proxys (Geheimnisse nie im Klartext), Abschottung der Inhalte. Entfällt, wenn Etappe 2 fertig ist.
+- **Prüfseite** unter `/verwaltung/pruefung`: Anmeldename, Kopffelder des Proxys (Geheimnisse nie im Klartext), Abschottung. Sie bleibt, weil sie beim Einrichten und bei Störungen gebraucht wird
+- **Zurückgestellt** Kachelansicht, Rechtsklick-Menü, Ausschneiden und Einfügen
+
+### 5.2.1 Auslieferung der Inhalte
+
+- Adresse `/i/<Kennung>/<Pfad>` auf der Inhalte-Adresse. Die Kennung ist zufällig und bleibt über alle Fassungen gleich
+- Vorschau für Entwürfe, alte Fassungen und Uploads über eine eigene, nicht erratbare Kennung
+- **Muss** Keine HTTP-Weiterleitung: Die Sperre nach außen blockiert in Inhalten jede. Ordner ohne Schrägstrich schickt eine kleine Seite weiter
+- Unbekannte Dateitypen und PDF nur als Download
+- **[OFFEN]** Markdown erscheint bis Etappe 3 als reiner Text. Für die Darstellung braucht es eine Bibliothek oder einen eigenen kleinen Umwandler
 
 ### 5.3 Zurückgestellt
 
@@ -88,8 +101,8 @@ Rollen und Rechte je Ordner, Mandanten, Bearbeiten im Browser, Statistik über A
 
 | Etappe | Inhalt | Abnahme | Stand |
 |---|---|---|---|
-| 1 Vorprüfung | Grundgerüst, Workflows, Version, Anmeldung am Proxy, Sandbox | Image aus dem Workflow läuft. Der Anmeldename erscheint auf der Prüfseite. Alle Prüfungen der Abschottung zeigen „gut“. | gebaut, Abnahme offen |
-| 2 Verwaltung | Hochladen, Prüfung, Ordner, Fassungen, Papierkorb, Protokoll | Ein Handbuch lässt sich hochladen, ersetzen, zurückholen und unverändert herunterladen. | |
+| 1 Vorprüfung | Grundgerüst, Workflows, Version, Anmeldung am Proxy, Sandbox | Image aus dem Workflow läuft. Der Anmeldename erscheint auf der Prüfseite. Alle Prüfungen der Abschottung zeigen „gut“. | abgenommen 23.12.2026 |
+| 2 Verwaltung | Hochladen, Prüfung, Ordner, Fassungen, Papierkorb, Protokoll | Ein Handbuch lässt sich hochladen, ersetzen, zurückholen und unverändert herunterladen. | gebaut, Abnahme offen |
 | 3 Portal | Liste, Lesen, eigene Seite, Farbschemas | Am PC und bei 320 px nutzbar. Ab hier einsetzbar. | |
 | 4 Suche und Effekte | Suche mit Textstellen, Filter, Effekte | Suche findet Text in Kapiteln. Effekte lassen sich abschalten. | |
 | 5 Betrieb | Sicherung, Sicherheitsprüfung, Anleitung | Wiederherstellung getestet, keine offenen dringenden Funde. | |

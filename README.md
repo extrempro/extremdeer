@@ -2,7 +2,7 @@
 
 Portal für HTML-Handbücher, kleine HTML/JavaScript-Werkzeuge und Markdown-Dokus. Inhalte werden über eine Verwaltung hochgeladen, geordnet und heruntergeladen. Lesen dürfen alle im internen Netz, die Verwaltung liegt hinter einer Anmeldung am VPN-Proxy.
 
-Stand: Version 0.1.1 – Vorprüfung (Etappe 1). Hochladen und Lesen von Inhalten folgen in den nächsten Etappen, siehe [docs/spec.md](docs/spec.md).
+Stand: Version 0.2.0 – die Verwaltung ist fertig (Etappe 2). Liste, Suche und Lesen im Portal folgen, siehe [docs/spec.md](docs/spec.md).
 
 ## Aufbau
 
@@ -14,7 +14,7 @@ Ein Container, drei Adressen:
 | `verwaltung.example.com` | Inhalte verwalten, nur mit Anmeldung am Proxy |
 | `inhalte.example.com` | hochgeladene Dateien, abgeschottet in einer Sandbox |
 
-Technik: SvelteKit 3, TypeScript, Node.js 26, Docker.
+Technik: SvelteKit 3, TypeScript, Node.js 26 mit eingebautem SQLite, Docker. Daten liegen in einem Volume.
 
 ## Betrieb
 

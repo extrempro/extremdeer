@@ -13,6 +13,9 @@ test.beforeEach(async ({ context }) => {
 });
 
 async function check(page: Page) {
+	// Die Meldung liegt kurz über der Seite und würde die Klickflächen verfälschen
+	const close = page.getByRole('button', { name: 'Schließen', exact: true });
+	if (await close.isVisible()) await close.click();
 	const { violations } = await new AxeBuilder({ page })
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 		.analyze();
@@ -31,6 +34,8 @@ const button = (page: Page, name: string | RegExp) =>
 const row = (page: Page, name: string) => page.getByRole('row').filter({ hasText: name });
 const select = (page: Page, name: string) =>
 	page.getByRole('checkbox', { name: `${name} auswählen` }).check();
+/** The message at the field or at the bottom, whichever has text */
+const alarm = (page: Page) => page.getByRole('alert').filter({ hasText: /\S/ });
 const unique = (name: string) => `${name} ${Math.random().toString(36).slice(2, 8)}`;
 
 const HTML = (title: string, body = '') =>
@@ -72,7 +77,7 @@ async function add(
 
 test('Handbuch hochladen, ansehen, ersetzen, zurückholen und unverändert herunterladen', async ({
 	page,
-	context
+	browser
 }) => {
 	const title = unique('Drucken und Scannen');
 	const zip = book();
@@ -102,7 +107,8 @@ test('Handbuch hochladen, ansehen, ersetzen, zurückholen und unverändert herun
 	await check(page);
 	const address = (await page.getByText('unter http').innerText()).replace('unter ', '');
 
-	const reader = await context.newPage();
+	// Wer liest, schickt keinen Namen mit
+	const reader = await browser.newPage();
 	const problems: string[] = [];
 	reader.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
 	await reader.goto(address);
@@ -136,17 +142,18 @@ test('Handbuch hochladen, ansehen, ersetzen, zurückholen und unverändert herun
 	const download = await wait;
 	expect(download.suggestedFilename()).toBe('Handbuch Drucken.zip');
 	expect(readFileSync(await download.path()).equals(zip)).toBe(true);
+	await reader.close();
 });
 
 test('Prüfung sagt, was nicht passt', async ({ page }) => {
 	await open(page, '/verwaltung/hochladen');
 	await send(page, 'bild.png', Buffer.from('x'));
-	await expect(page.getByRole('alert')).toContainText('Möglich sind ZIP, HTML und Markdown');
+	await expect(alarm(page)).toContainText('Möglich sind ZIP, HTML und Markdown');
 	await send(page, 'kaputt.zip', Buffer.from('kein zip'));
-	await expect(page.getByRole('alert')).toContainText('kein lesbares ZIP');
+	await expect(alarm(page)).toContainText('kein lesbares ZIP');
 	await check(page);
 	await send(page, 'boese.zip', makeZip([{ name: '../../index.html', data: 'x' }]));
-	await expect(page.getByRole('alert')).toContainText('Unzulässiger Dateiname');
+	await expect(alarm(page)).toContainText('Unzulässiger Dateiname');
 	await send(page, 'ohne.zip', makeZip([{ name: 'a/bild.png' }]));
 	await expect(page.getByText('Keine HTML- oder Markdown-Datei gefunden.')).toBeVisible();
 	await expect(page.getByLabel('Titel *')).toHaveCount(0);
@@ -195,7 +202,7 @@ test('Ordner anlegen, verschieben, umbenennen, löschen und Inhalt wiederherstel
 	await button(page, 'Neuer Ordner').click();
 	await page.getByLabel('Name', { exact: true }).fill(folder);
 	await button(page, 'Ordner erstellen').click();
-	await expect(page.getByRole('alert')).toContainText('gibt es hier schon');
+	await expect(alarm(page)).toContainText('gibt es hier schon');
 	await expect(page.getByLabel('Name', { exact: true })).toHaveValue(folder);
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -204,7 +211,7 @@ test('Ordner anlegen, verschieben, umbenennen, löschen und Inhalt wiederherstel
 	await select(page, title);
 	await check(page);
 	await button(page, 'Verschieben').click();
-	await page.getByLabel('Ziel').selectOption({ label: folder });
+	await page.getByLabel('Ziel', { exact: true }).selectOption({ label: folder });
 	await page.getByRole('dialog').getByRole('button', { name: 'Verschieben' }).click();
 	await expect(row(page, title)).toHaveCount(0);
 
@@ -276,7 +283,7 @@ test('Ziehen: Inhalt in einen Ordner, Datei vom Rechner', async ({ page, isMobil
 			new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true })
 		);
 	});
-	await expect(page.getByText('gezogen.html')).toBeVisible();
+	await expect(page.getByText('gezogen.html', { exact: true })).toBeVisible();
 	await expect(page.getByLabel('Ordner', { exact: true })).toContainText(folder);
 	await expect(page.getByText('Handbuch erkannt')).toBeVisible();
 });

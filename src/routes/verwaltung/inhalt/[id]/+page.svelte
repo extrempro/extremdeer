@@ -136,7 +136,7 @@
 					<a
 						class="btn"
 						href={resolve('/verwaltung/original/[version]', { version: String(version.id) })}
-						download
+						data-sveltekit-reload
 						aria-label="Fassung {version.number} herunterladen"
 					>
 						Herunterladen

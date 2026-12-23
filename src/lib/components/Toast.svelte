@@ -13,7 +13,7 @@
 	{#if toast.now && !toast.now.bad}{@render message()}{/if}
 </div>
 <div class="toasts" role="alert">
-	{#if toast.now?.bad}{@render message()}{/if}
+	{#if toast.now?.bad && !toast.dialog}{@render message()}{/if}
 </div>
 
 {#snippet message()}

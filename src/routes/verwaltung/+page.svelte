@@ -444,7 +444,7 @@
 						<a
 							class="btn"
 							href={resolve('/verwaltung/original/[version]', { version: String(item.versionId) })}
-							download
+							data-sveltekit-reload
 						>
 							Herunterladen
 						</a>

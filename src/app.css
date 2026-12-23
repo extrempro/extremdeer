@@ -28,6 +28,21 @@
 	min-width: 0;
 }
 
+/* Room for the sticky toolbar, the footer and a message above it */
+html {
+	scroll-padding: 80px 0 64px;
+}
+
+html:has(.toast) {
+	scroll-padding-bottom: 180px;
+}
+
+html:has(.toast) main::after {
+	content: '';
+	display: block;
+	height: 140px;
+}
+
 body {
 	margin: 0;
 	background: var(--bg);
@@ -235,6 +250,8 @@ header nav a[aria-current],
 /* --- Controls --- */
 .btn {
 	display: inline-flex;
+	flex: none;
+	max-width: 100%;
 	align-items: center;
 	justify-content: center;
 	min-height: var(--target);
@@ -474,9 +491,17 @@ input.short {
 	min-height: 24rem;
 }
 
+.tree,
+.explorer aside {
+	position: sticky;
+	top: 60px;
+	align-self: start;
+	max-height: calc(100dvh - 120px);
+	overflow: auto;
+}
+
 .tree {
 	padding: var(--gap-2);
-	border-right: 1px solid var(--line);
 }
 
 .tree a {
@@ -508,7 +533,8 @@ input.short {
 }
 
 .files {
-	position: relative;
+	border: solid var(--line);
+	border-width: 0 1px;
 }
 
 .over {
@@ -522,7 +548,6 @@ input.short {
 
 .explorer aside {
 	padding: var(--gap-4);
-	border-left: 1px solid var(--line);
 }
 
 .explorer aside h2 {
@@ -706,6 +731,8 @@ dialog .buttons {
 
 .toast {
 	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
 	align-items: center;
 	gap: var(--gap-4);
 	max-width: 40rem;
@@ -727,6 +754,10 @@ dialog .buttons {
 
 	.explorer aside {
 		display: none;
+	}
+
+	.files {
+		border-right: 0;
 	}
 
 	.status {
@@ -763,14 +794,18 @@ dialog .buttons {
 
 	.tree {
 		display: flex;
+		position: static;
 		flex-wrap: wrap;
-		border-right: 0;
 		border-bottom: 1px solid var(--line);
 	}
 
 	.tree .folders,
 	.tree .top {
 		display: none;
+	}
+
+	.files {
+		border: 0;
 	}
 
 	.place input {

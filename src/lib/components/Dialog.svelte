@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
+	import { toast } from '#lib/client/toast.svelte.ts';
 
 	type Props = {
 		title: string;
@@ -28,8 +29,12 @@
 	const before = typeof document === 'undefined' ? null : document.activeElement;
 	$effect(() => {
 		dialog.showModal();
+		toast.dialog = true;
+		toast.now = null;
 		return () => {
 			dialog.close();
+			toast.dialog = false;
+			if (untrack(() => toast.now?.bad)) toast.now = null;
 			if (before instanceof HTMLElement && before.isConnected) before.focus();
 		};
 	});
@@ -38,6 +43,7 @@
 		event.preventDefault();
 		if (busy) return;
 		busy = true;
+		toast.now = null;
 		await onaction();
 		busy = false;
 	}
@@ -52,6 +58,9 @@
 	<form onsubmit={submit}>
 		<h2 id="dialog-title">{title}</h2>
 		{@render children?.()}
+		<div role="alert">
+			{#if toast.now?.bad}<p><strong class="bad">Fehler:</strong> {toast.now.text}</p>{/if}
+		</div>
 		<div class="buttons">
 			<button class="btn" class:primary={!danger} class:danger disabled={busy}>{action}</button>
 			<!-- svelte-ignore a11y_autofocus -->

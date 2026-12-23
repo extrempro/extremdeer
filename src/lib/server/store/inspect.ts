@@ -19,7 +19,7 @@ const MAX_SCAN = 2 * 1024 * 1024;
 const MAX_SCAN_TOTAL = 40 * 1024 * 1024;
 
 const PLACEHOLDER =
-	/\[(?:Vorname|Nachname|Name|Firma|Anschrift|Adresse|Straße|PLZ|Ort|Telefon|E-Mail|Mail|Datum|Platzhalter|Ihr|Ihre|Dein|Deine|Hier)\b[^\]\n<]{0,60}\]|\bLorem ipsum\b|\bTODO\b|\bFIXME\b|\bMustermann\b|\bMusterstraße\b/g;
+	/\[(?:Vorname|Nachname|Name|Firma|Anschrift|Adresse|Straße|PLZ|Ort|Telefon|E-Mail|Mail|Datum|Platzhalter|Ihr|Ihre|Dein|Deine|Hier)\b[^\]\n<]{0,60}\]|\bLorem ipsum\b|\bMustermann\b|\bMusterstraße\b/g;
 const ATTRIBUTE = /\b(src|href|data|poster)\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)/gi;
 
 const list = (values: Iterable<string>, max = 3): string => {

@@ -2,6 +2,18 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.2.0 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| SQLite aus Node.js (`node:sqlite`) ohne ORM | Keine zusätzliche Abhängigkeit. Alle Abfragen stehen in einer Datei, ein ORM würde hier mehr kosten als sparen. Abweichung vom Steckbrief, der Drizzle vorsah. |
+| Eigener kleiner ZIP-Leser | Die ZIP-Funktionen von Node.js sind noch experimentell, eine Bibliothek wäre eine neue Abhängigkeit für fremde Eingaben. Gelesen wird nur, was übliche Programme schreiben, mit festen Grenzen und Tests. |
+| Dateien liegen unter Nummern, Pfade nur in der Datenbank | Ein Pfad aus einem ZIP erreicht nie das Dateisystem. |
+| Original wird zusätzlich aufgehoben | Der Download ist Byte für Byte die hochgeladene Datei. |
+| Upload als reiner Datenstrom statt als Formular | Die Datei muss nicht in den Arbeitsspeicher passen. |
+| Adresse eines Inhalts ist zufällig | Bleibt gleich, wenn Titel oder Ordner sich ändern. |
+| Zeitangaben und Zahlen im Protokoll als fertiger Text | Das Protokoll bleibt lesbar, auch wenn der Inhalt gelöscht ist. |
+
 ## 0.1.1 – 23.12.2026
 
 | Entscheidung | Grund |

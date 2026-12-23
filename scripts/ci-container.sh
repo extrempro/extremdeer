@@ -55,6 +55,12 @@ for seite in "portal /logo.svg" "portal /neuigkeiten/" "verwaltung /health" "inh
 done
 kopf inhalte /logo.svg | grep -qi '^content-security-policy: sandbox' || fehler "Inhalte-Adresse ohne Sandbox"
 
+# Daten überstehen einen neuen Container
+dc exec -T app sh -c 'test -w /data && test -f /data/extremdeer.db' || fehler "Datenablage fehlt"
+dc exec -T app sh -c 'touch /data/bleibt'
+dc up -d --force-recreate --wait --wait-timeout 120 app || fehler "Neustart gescheitert"
+dc exec -T app sh -c 'test -f /data/bleibt' || fehler "Daten nach Neustart weg"
+
 # Ohne die drei Adressen darf die App nicht starten
 if timeout 20 docker run --rm ghcr.io/extrempro/extremdeer:lokal >/dev/null 2>&1; then
 	fehler "App startet ohne Adressen"

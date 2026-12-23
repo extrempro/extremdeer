@@ -4,6 +4,23 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ## Unveröffentlicht
 
+## [0.2.0] – 2026-12-23
+
+### Neu
+
+- Verwaltung im Explorer-Stil: hochladen, Ordner, verschieben (auch mit der Maus), umbenennen, suchen, sortieren, mehrere auf einmal
+- Prüfung beim Hochladen mit Hinweisen, Vorschau vor dem Veröffentlichen
+- Titel, Beschreibung, Art, Farbe und Emoji je Inhalt, Entwurf oder veröffentlicht
+- Die letzten 10 Fassungen je Inhalt, mit Wiederherstellen; der Link bleibt gleich
+- Papierkorb für 30 Tage, Protokoll für 12 Monate
+- Hochgeladene Dateien unverändert herunterladen
+- Auslieferung der Inhalte über die Inhalte-Adresse
+
+### Geändert
+
+- Neues Volume `daten` für Datenbank und Dateien
+- Ohne erkannten Anmeldenamen zeigt die Verwaltung nur noch die Prüfseite, jetzt unter `/verwaltung/pruefung`
+
 ## [0.1.1] – 2026-12-23
 
 ### Geändert
