@@ -35,7 +35,7 @@ export type Sink = {
 
 /** Reads a tar stream and hands over file after file. Fails on anything unexpected. */
 export function untar(sink: Sink): Transform {
-	let rest = Buffer.alloc(0);
+	let rest: Buffer = Buffer.alloc(0);
 	let left = 0;
 	let padding = 0;
 	let ended = false;

@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.4.0
+Stand: Version 0.5.0
 
 | Daten | Zweck | Wo | Wer sieht sie | Speicherdauer |
 |---|---|---|---|---|
@@ -8,6 +8,7 @@ Stand: Version 0.4.0
 | Anmeldename je Fassung | zeigen, wer eine Fassung hochgeladen hat | Datenbank | alle Verwaltenden | solange es die Fassung gibt, höchstens die letzten 10 |
 | Anmeldename je offenem Upload | nur die eigene Person kann ihn veröffentlichen | Datenbank | niemand | höchstens 25 Stunden |
 | Anmeldename und Adresse der eigenen Anfrage | Prüfseite | nur in der Antwort | die Person selbst | keine Speicherung |
+| Alles oben, was gespeichert ist | Sicherung | verschlüsselte Dateien, siehe [inbetriebnahme.md](inbetriebnahme.md) | wer Datei **und** Passwort hat | höchstens etwa 5 Wochen, danach automatisch gelöscht. So lange steht auch Gelöschtes noch in einer Sicherung |
 
 - Ein Cookie (`schema`): merkt sich das Farbschema, 12 Monate, nur nach eigener Wahl gesetzt, ohne Kennung. Eine Einwilligung ist dafür nicht nötig, weil es nur die gewünschte Einstellung speichert.
 - Das Portal zeigt nie, wer etwas hochgeladen hat, wie die Datei heißt oder in welchem Ordner sie liegt. Beim Herunterladen erscheint der ursprüngliche Dateiname.

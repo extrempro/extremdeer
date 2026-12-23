@@ -60,36 +60,50 @@ async function once(): Promise<boolean> {
 	return ok;
 }
 
+/** The last backup worked and is at most 26 hours old */
+function healthy(): boolean {
+	const status = readStatus(dataDir);
+	return (
+		!!status?.ok && !!status.last && Date.now() - Date.parse(status.last.at) < 26 * 60 * 60 * 1000
+	);
+}
+
+/** Runs until the container stops */
+async function service(): Promise<never> {
+	if (!process.env.BACKUP_PASSWORT && !process.env.BACKUP_PASSWORT_DATEI) {
+		// Not a reason to restart again and again; the app shows it, too
+		console.error('BACKUP_PASSWORT fehlt: Es wird NICHT gesichert (docs/inbetriebnahme.md).');
+		for (;;) await sleep(24 * 60 * 60 * 1000);
+	}
+	password();
+	const time = process.env.BACKUP_UHRZEIT || '03:15';
+	minutesUntil(time);
+	console.log(`Sicherung täglich um ${time} Uhr`);
+	// The app creates the database at its first start
+	while (!existsSync(join(dataDir, 'extremdeer.db'))) await sleep(2000);
+	// Nothing yet, or more than a day ago: do not wait for the night
+	const last = readStatus(dataDir)?.last?.at;
+	if (!last || Date.now() - Date.parse(last) > 25 * 60 * 60 * 1000) await once();
+	for (;;) {
+		// Short naps, so that changing clocks do not matter
+		if (minutesUntil(time) === 0) {
+			await once();
+			await sleep(61_000);
+		}
+		await sleep(20_000);
+	}
+}
+
 process.once('SIGTERM', () => process.exit(0));
 process.once('SIGINT', () => process.exit(0));
 
 switch (command) {
-	case 'dienst': {
-		if (!process.env.BACKUP_PASSWORT && !process.env.BACKUP_PASSWORT_DATEI) {
-			// Not a reason to restart again and again; the app shows it, too
-			console.error('BACKUP_PASSWORT fehlt: Es wird NICHT gesichert (docs/inbetriebnahme.md).');
-			for (;;) await sleep(24 * 60 * 60 * 1000);
-		}
-		password();
-		const time = process.env.BACKUP_UHRZEIT || '03:15';
-		minutesUntil(time);
-		console.log(`Sicherung täglich um ${time} Uhr`);
-		// The app creates the database at its first start
-		while (!existsSync(join(dataDir, 'extremdeer.db'))) await sleep(2000);
-		// Nothing yet, or more than a day ago: do not wait for the night
-		const last = readStatus(dataDir)?.last?.at;
-		if (!last || Date.now() - Date.parse(last) > 25 * 60 * 60 * 1000) await once();
-		for (;;) {
-			// Short naps, so that changing clocks do not matter
-			if (minutesUntil(time) === 0) {
-				await once();
-				await sleep(61_000);
-			}
-			await sleep(20_000);
-		}
-	}
+	case 'dienst':
+		await service();
+		break;
 	case 'jetzt':
 		process.exit((await once()) ? 0 : 1);
+		break;
 	case 'liste':
 		console.log(list(backupDir).join('\n') || 'Es gibt noch keine Sicherung.');
 		break;
@@ -113,11 +127,9 @@ switch (command) {
 		console.log('Jetzt die App starten: docker compose start app');
 		break;
 	}
-	case 'gesund': {
-		const status = readStatus(dataDir);
-		const fresh = status?.last && Date.now() - Date.parse(status.last.at) < 26 * 60 * 60 * 1000;
-		process.exit(status?.ok && fresh ? 0 : 1);
-	}
+	case 'gesund':
+		process.exit(healthy() ? 0 : 1);
+		break;
 	default:
 		fail(`Unbekannt: ${command}. Möglich: jetzt, liste, pruefen, zurueck.`);
 }

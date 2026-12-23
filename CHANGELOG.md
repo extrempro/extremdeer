@@ -4,6 +4,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ## Unveröffentlicht
 
+## [0.5.0] – 2026-12-23
+
+### Neu
+
+- Tägliche Sicherung als eigener Dienst: verschlüsselt, vollständig zurückgelesen, ohne die App anzuhalten. Aufgehoben werden 7 Tage und 4 Wochen davor
+- Wiederherstellen mit einem Befehl; der Stand von vorher bleibt daneben liegen
+- Prüfseite zeigt den Stand der Sicherung, die Verwaltung warnt, wenn sie fehlt oder scheitert
+
+### Geändert
+
+- `docker-compose.yml` hat den Dienst `sicherung` und ein weiteres Volume. Ohne `BACKUP_PASSWORT` in der `.env` wird **nicht** gesichert
+
 ## [0.4.0] – 2026-12-23
 
 ### Neu

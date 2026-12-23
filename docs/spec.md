@@ -1,6 +1,6 @@
 # extremdeer – Spezifikation
 
-Stand: Version 0.4.0 · 23.12.2026
+Stand: Version 0.5.0 · 23.12.2026
 
 Kennzeichnung: **Muss** – entschieden · **Vorschlag** – noch nicht bestätigt · **Zurückgestellt** – später · **[OFFEN]** – zu entscheiden.
 
@@ -92,7 +92,15 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - Unbekannte Dateitypen und PDF nur als Download
 - **Umgesetzt in 0.3.0** Markdown erscheint gestaltet: Überschriften mit Sprungmarken, Tabellen, Code, Bilder aus dem ZIP, Links zwischen den Dateien. Bei gesperrten Links steht die Adresse dahinter. Über 256 KB als reiner Text
 
-### 5.3 Zurückgestellt
+### 5.3 Sicherung – umgesetzt in 0.5.0
+
+- **Muss** Täglich, verschlüsselt, ohne die App anzuhalten; jede Sicherung wird vollständig zurückgelesen
+- **Muss** 7 Tage und 4 Wochen davor aufheben
+- **Muss** Wiederherstellen nur bei angehaltener App, erst prüfen, dann austauschen, nichts löschen
+- **Muss** Warnung in der Verwaltung und auf der Prüfseite, wenn sie fehlt, scheitert oder älter als zwei Tage ist
+- Nicht enthalten: Uploads, die weder veröffentlicht noch als Entwurf gespeichert sind
+
+### 5.4 Zurückgestellt
 
 Rollen und Rechte je Ordner, Mandanten, Bearbeiten im Browser, Statistik über Aufrufe, Name und Logo anpassen.
 
@@ -107,5 +115,5 @@ Rollen und Rechte je Ordner, Mandanten, Bearbeiten im Browser, Statistik über A
 | 1 Vorprüfung | Grundgerüst, Workflows, Version, Anmeldung am Proxy, Sandbox | Image aus dem Workflow läuft. Der Anmeldename erscheint auf der Prüfseite. Alle Prüfungen der Abschottung zeigen „gut“. | abgenommen 23.12.2026 |
 | 2 Verwaltung | Hochladen, Prüfung, Ordner, Fassungen, Papierkorb, Protokoll | Ein Handbuch lässt sich hochladen, ersetzen, zurückholen und unverändert herunterladen. | im Einsatz seit 23.12.2026 |
 | 3 Portal | Liste, Lesen, eigene Seite, Farbschemas | Am PC und bei 320 px nutzbar. Ab hier einsetzbar. | veröffentlicht, Abnahme offen |
-| 4 Suche und Effekte | Suche mit Textstellen, Filter, Effekte | Suche findet Text in Kapiteln. Effekte lassen sich abschalten. | gebaut, Abnahme offen |
-| 5 Betrieb | Sicherung, Sicherheitsprüfung, Anleitung | Wiederherstellung getestet, keine offenen dringenden Funde. | |
+| 4 Suche und Effekte | Suche mit Textstellen, Filter, Effekte | Suche findet Text in Kapiteln. Effekte lassen sich abschalten. | veröffentlicht, Abnahme offen |
+| 5 Betrieb | Sicherung, Sicherheitsprüfung, Anleitung | Wiederherstellung getestet, keine offenen dringenden Funde. | gebaut, Abnahme offen |

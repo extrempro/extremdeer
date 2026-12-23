@@ -40,6 +40,9 @@ test('Verwaltung erkennt den Namen vom Proxy und zeigt keine Geheimnisse', async
 	await page.getByRole('link', { name: 'Prüfseite' }).click();
 	await expect(page.getByTestId('identity')).toHaveText('ina@example.com');
 	expect(await page.content()).not.toContain('geheim-123');
+	// Im Test läuft keine Sicherung: Die Seite muss es sagen
+	await expect(page.getByRole('heading', { name: '3. Sicherung' })).toBeVisible();
+	await expect(page.getByText('Es gibt noch keine Sicherung.')).toBeVisible();
 	await expect(page.getByText(`v${version}`)).toBeVisible();
 	await check(page);
 });
@@ -47,6 +50,7 @@ test('Verwaltung erkennt den Namen vom Proxy und zeigt keine Geheimnisse', async
 test('Verwaltung sagt, wenn kein Name ankommt', async ({ page }) => {
 	await page.goto(admin);
 	await expect(page.getByText('Kein Name:')).toBeVisible();
+	await expect(page.getByRole('heading', { name: '3. Sicherung' })).toHaveCount(0);
 	await check(page);
 });
 

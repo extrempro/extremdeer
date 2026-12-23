@@ -5,6 +5,7 @@ import {
 	scryptSync,
 	timingSafeEqual
 } from 'node:crypto';
+import type { DecipherGCM } from 'node:crypto';
 import { Transform } from 'node:stream';
 
 /**
@@ -52,8 +53,8 @@ export function encrypt(password: string): Transform {
 
 /** Hands on data before the tag is checked: nothing may be used until the stream has ended. */
 export function decrypt(password: string): Transform {
-	let rest = Buffer.alloc(0);
-	let decipher: ReturnType<typeof createDecipheriv> | undefined;
+	let rest: Buffer = Buffer.alloc(0);
+	let decipher: DecipherGCM | undefined;
 	return new Transform({
 		transform(chunk: Buffer, _, done) {
 			try {

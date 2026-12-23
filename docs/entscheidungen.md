@@ -2,6 +2,17 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.5.0 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| Sicherung als eigener Dienst mit demselben Image | Kein zweites Image zu pflegen. Der Dienst hat kein Netz und keine offenen Ports. |
+| Eigenes kleines Format aus tar, gzip und AES-256-GCM | Alles in Node.js enthalten, keine neue Abhängigkeit. Entschlüsselt ist es ein normales `tar.gz`. Der Schlüssel entsteht mit scrypt aus dem Passwort. |
+| Jede Sicherung wird sofort vollständig zurückgelesen | Eine Sicherung, die niemand geprüft hat, ist keine. Strenger als ein wöchentlicher Test. |
+| Volle Sicherung statt nur der Änderungen | Einfach und unabhängig voneinander. Braucht mehr Platz: grob die Größe der hochgeladenen Dateien mal elf. |
+| Ohne Passwort läuft der Dienst leer, statt den Start zu verhindern | Ein Update darf das Portal nicht stilllegen. Die Verwaltung warnt sichtbar. |
+| Wiederherstellen löscht nie | Der Stand von vorher bleibt im Volume, bis ihn jemand entfernt. |
+
 ## 0.4.0 – 23.12.2026
 
 | Entscheidung | Grund |
