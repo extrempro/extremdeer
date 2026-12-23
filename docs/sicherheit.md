@@ -30,8 +30,7 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 
 - **Inhalte mit `Cross-Origin-Resource-Policy: cross-origin`:** Seiten in der Sandbox haben keine Herkunft, ihre eigenen Dateien gelten daher als fremd.
 - **Inline-Skripte in Inhalten erlaubt:** Fertige Handbücher und Werkzeuge brauchen sie. Schutz bietet die Sandbox, nicht das Verbot.
-
-- **Wer die Kennung einer Vorschau hat, kann sie öffnen:** Die Inhalte-Adresse kennt keine Anmeldung. Die Kennungen haben 128 Bit und stehen nur in der Verwaltung.
+- **Wer die Kennung einer Vorschau hat, kann sie öffnen:** Das gilt für Entwürfe, zurückgezogene Inhalte und ältere Fassungen, nicht im Papierkorb. Die Inhalte-Adresse kennt keine Anmeldung. Die Kennungen haben 128 Bit und stehen nur in der Verwaltung.
 - **Browser ohne `Connection-Allowlist`** (Firefox und Safari, Stand Dezember 2026)**:** Dort bleiben Links, Weiterleitungen und WebRTC aus Inhalten heraus möglich. Inhalte erreichen auch dann weder Portal noch Verwaltung, Cookies oder Speicher. Wer das ausschließen will, begrenzt ausgehende Verbindungen im Netz. Die Prüfseite zeigt, ob der eigene Browser sperrt.
 - **Dialoge und Downloads in Inhalten erlaubt:** Werkzeuge drucken, fragen nach und exportieren Dateien. Inhalte stellen nur Verwaltende ein.
 - **Workflows im Pull Request:** GitHub führt die Fassung aus dem Pull Request aus. Änderungen unter `.github/` beim Merge selbst ansehen.
@@ -39,7 +38,13 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 
 ## Nachprüfung 0.2.0
 
-NACHPRUEFUNG
+Berührt: Upload, ZIP-Leser, Auslieferung der Inhalte, Schreibzugriffe der Verwaltung, Datenbank, Container. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz, nur lokal. Behebbare Funde sind behoben und mit Tests abgesichert; ihre Beschreibung folgt nach dem Ausrollen.
+
+Ohne Fund geprüft: präparierte ZIP-Dateien (Pfadausbruch, Verknüpfungen, Bomben, falsche Größen und Prüfsummen, doppelte Namen), Reste nach abgebrochenen Uploads, Pfadtricks bei der Auslieferung, Trennung der drei Adressen, Schreibzugriffe von fremder Herkunft, Zugriff auf Uploads anderer, HTML in Titeln und Namen, SQL-Injection, gleichzeitige Änderungen.
+
+Nicht geprüft: Containerstart durch den Prüfer (läuft in der CI), Verhalten hinter dem echten Proxy, Dauerlast.
+
+- **Speicherplatz:** Höchstens 30 offene Uploads zu je 400 MB entpackt, nach 24 Stunden gelöscht. Das Volume braucht entsprechend Platz.
 
 ## Nachprüfung 0.1.1 (23.12.2026)
 

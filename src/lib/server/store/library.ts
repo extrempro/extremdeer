@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createWriteStream, existsSync, readdirSync, rmSync } from 'node:fs';
 import { copyFile, mkdir, open, readFile, rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
@@ -591,7 +591,8 @@ export class Library {
 					disk: join(this.dir(token), String(row.number)),
 					type: row.type,
 					size: row.size,
-					tag: `"${token}-${row.number}"`
+					// Every reader sees the tag, so it must not reveal the preview address
+					tag: `"${createHash('sha256').update(`${token}/${row.number}`).digest('hex').slice(0, 32)}"`
 				}
 			: null;
 	}

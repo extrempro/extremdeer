@@ -114,6 +114,8 @@ describe('who can open what', () => {
 		const { key, token } = lib.item(id)!;
 		expect(lib.locate(key)).toBeNull();
 		expect(lib.locate(token)).not.toBeNull(); // preview
+		expect(lib.file(token, 'buch.html')!.tag).toMatch(/^"[0-9a-f]{32}"$/);
+		expect(lib.file(token, 'buch.html')!.tag).not.toContain(token);
 		lib.setLive([id], true, ME);
 		expect(lib.locate(key)).not.toBeNull();
 		lib.trash([id], [], ME);
