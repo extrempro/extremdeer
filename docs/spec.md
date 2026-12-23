@@ -1,6 +1,6 @@
 # extremdeer – Spezifikation
 
-Stand: Version 0.7.1 · 23.12.2026
+Stand: Version 0.8.0 · 23.12.2026
 
 Kennzeichnung: **Muss** – entschieden · **Vorschlag** – noch nicht bestätigt · **Zurückgestellt** – später · **[OFFEN]** – zu entscheiden.
 
@@ -65,7 +65,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Umgesetzt in 0.7.1** Die ganze Zeile öffnet den Inhalt; Pfeil und Fundstelle führen weiter an ihr eigenes Ziel
 - **Umgesetzt in 0.4.0** Suche über Titel, Beschreibung und Text der Kapitel, beim Tippen. Alle Wörter müssen vorkommen, Wortteile zählen, „ü“ gleich „ue“, Wortfolge in Anführungszeichen, ein Tippfehler wird verziehen und genannt. Der Treffer führt zur Überschrift. Text, den erst ein Skript erzeugt, findet sie nicht
 - **Umgesetzt in 0.5.0** Eine teure Suche hält andere nicht auf; bei Überlastung bittet die Seite um Geduld
-- **Umgesetzt in 0.6.0** Links öffnen in einem neuen Tab, der Zielrechner steht vor der Beschreibung; die App ruft das Ziel nie ab
+- **Umgesetzt in 0.6.0** Links öffnen in einem neuen Tab, der Zielrechner steht vor der Beschreibung
 - **Umgesetzt in 0.7.0** Reihenfolge umschalten: A–Z (beim Suchen: beste zuerst) oder neueste zuerst. Ersetzt die Filter aus 0.4.0
 - **Umgesetzt in 0.4.0** Pfeiltasten gehen durch die Titel, Enter öffnet
 - **Umgesetzt in 0.3.0** Lesen im Portal (`/lesen/<Kennung>`) oder als eigene Seite; Werkzeuge öffnen als eigene Seite in einem neuen Tab. Link kopieren, Original herunterladen
@@ -79,9 +79,11 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 
 - **Muss** Explorer-Stil: Ordnerbaum, Liste, Mehrfachauswahl, Sortieren, Suchen in Unterordnern, Verschieben mit Dialog oder Maus. Ordner gibt es nur hier, höchstens 6 Ebenen
 - **Muss** Hochladen von ZIP, HTML oder Markdown, höchstens 100 MB, entpackt 400 MB und 5.000 Dateien. Ein einzelner äußerer Ordner wird übersprungen
-- **Muss** Titel (Pflicht) und Beschreibung (optional) von Hand, nie aus der Datei übernommen; Art wird vorgeschlagen; Emoji optional. Die Farbe folgt aus der Art, seit 0.7.0
+- **Muss** Titel (Pflicht) und Beschreibung (optional); Art wird vorgeschlagen; Emoji optional. Die Farbe folgt aus der Art, seit 0.7.0
 - **Muss** Prüfung vor dem Veröffentlichen: Startseite, Platzhalter, Dateien und Links von fremden Adressen, Verweise ohne Ziel, Nachladen, Browser-Speicher. Hinweise halten nicht auf, Platzhalter verlangen eine Bestätigung
 - **Umgesetzt in 0.6.0** Links auf andere Seiten eintragen: nur `https`, ohne Zugangsdaten, höchstens 2.000 Zeichen und 1.000 Links; Ordner, Entwurf, Papierkorb und Protokoll wie bei Dateien, keine Fassungen
+- **Umgesetzt in 0.8.0** Titel und Beschreibung werden vorgeschlagen, erkennbar und änderbar. HTML: Seitentitel, sonst erste Überschrift; Beschreibung der Seite, sonst erster Absatz. Markdown: Kopf der Datei, sonst erste Überschrift und erster Absatz. Nur leere Felder werden gefüllt, bei neuen Fassungen gar nicht; ohne Fund bleiben sie leer. Titel höchstens 120, Beschreibung höchstens 160 Zeichen
+- **Umgesetzt in 0.8.0** Bei Links liest der Server dafür einmal den Anfang der Seite, sobald die Adresse eingetragen ist: nur öffentliche Adressen, nur `https` auf Port 443, höchstens 512 KB, 6 Sekunden und 3 Weiterleitungen. Interne Adressen ruft er nie ab; solche Links trägt man von Hand ein
 - **Muss** Entwurf oder veröffentlicht. Entwürfe sind unter ihrer Adresse nicht erreichbar
 - **Muss** Die letzten 10 Fassungen je Inhalt mit Wiederherstellen; der Link bleibt gleich
 - **Muss** Download gibt die hochgeladene Datei unverändert zurück

@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.7.1
+Stand: Version 0.8.0
 
 | Daten | Zweck | Wo | Wer sieht sie | Speicherdauer |
 |---|---|---|---|---|
@@ -14,7 +14,8 @@ Stand: Version 0.7.1
 - Das Portal zeigt nie, wer etwas hochgeladen hat, wie die Datei heißt oder in welchem Ordner sie liegt. Beim Herunterladen erscheint der ursprüngliche Dateiname.
 - Ob die Effekte an sind, merkt sich der Browser selbst (lokaler Speicher), nur nach eigener Wahl.
 - Suchwörter speichert die App nicht. Sie stehen aber in der Adresse (`?q=`) und damit im Verlauf des Browsers und, falls eingeschaltet, im Zugriffsprotokoll des Proxys.
-- Eingetragene Links öffnet erst der Browser der Person. Die fremde Seite erfährt dabei nicht, von welcher Seite der Klick kam; die App selbst ruft sie nie ab. Alte Adressen stehen im Protokoll, ohne den Teil hinter `?` oder `#`.
+- Eingetragene Links öffnet erst der Browser der Person. Die fremde Seite erfährt dabei nicht, von welcher Seite der Klick kam. Alte Adressen stehen im Protokoll, ohne den Teil hinter `?` oder `#`.
+- Beim Eintragen eines Links ruft der Server die Seite einmal ab, um Titel und Beschreibung vorzuschlagen. Die fremde Seite sieht dabei die öffentliche Internetadresse des Servers, den Zeitpunkt und die eingegebene Adresse, aber keinen Namen und nicht, welche App fragt. Gespeichert wird nur, was die Person danach selbst sichert. Links mit persönlichen Schlüsseln gehören nicht in das Feld.
 - Keine Auswertung der Aufrufe, keine Personendaten im Log des Containers. Abgelehnte Zugriffe stehen dort mit Zeit, Grund und Seite.
 - Hochgeladene Inhalte können selbst Personendaten enthalten. Dafür ist verantwortlich, wer sie einstellt; lesen kann sie jeder im internen Netz.
 - **[OFFEN]** Das Protokoll hält Handlungen einzelner Personen fest. Mitbestimmung vor dem Start klären.

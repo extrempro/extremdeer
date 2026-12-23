@@ -4,6 +4,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ## Unveröffentlicht
 
+## [0.8.0] – 2026-12-23
+
+### Neu
+
+- Titel und Beschreibung werden beim Hochladen aus der Datei vorgeschlagen (HTML und Markdown). Nur leere Felder werden gefüllt, bei neuen Fassungen bleibt alles, wie es ist
+- Beim Eintragen eines Links liest der Server die Seite und schlägt Titel und Beschreibung vor. Interne Adressen ruft er nicht ab
+
+### Betrieb
+
+- Für Vorschläge bei Links braucht der Container ausgehend DNS und Port 443 ins Internet. Ohne läuft alles andere weiter, siehe `docs/inbetriebnahme.md`
+
 ## [0.7.1] – 2026-12-23
 
 ### Geändert

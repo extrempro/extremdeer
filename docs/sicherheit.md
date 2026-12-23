@@ -18,7 +18,8 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 | Ablage | Dateien liegen unter Nummern, Pfade aus dem ZIP erreichen nie das Dateisystem | `library.test.ts` |
 | Entwürfe und Papierkorb | unter der öffentlichen Kennung nicht erreichbar | `library.test.ts`, `verwaltung.spec.ts` |
 | Portal | gibt keine Namen, Dateinamen, Ordner und Vorschau-Kennungen heraus; Links aus Inhalten nur als Text; Original nur als Download | `library.test.ts`, `portal.spec.ts` |
-| Eingetragene Links | nur `https`, ohne Zugangsdaten, ohne unsichtbare Zeichen; geprüft auf dem Server; öffnen ohne Herkunft und ohne Zugriff auf das Portal; der Server ruft sie nie ab | `url.test.ts`, `links.spec.ts` |
+| Eingetragene Links | nur `https`, ohne Zugangsdaten, ohne unsichtbare Zeichen; geprüft auf dem Server; öffnen ohne Herkunft und ohne Zugriff auf das Portal| `url.test.ts`, `links.spec.ts` |
+| Abruf für Vorschläge | nur mit Anmeldename und von der eigenen Seite; nur `https`, Port 443 und Hostnamen; alle aufgelösten Adressen müssen öffentlich sein, verbunden wird genau mit der geprüften, bei jeder Weiterleitung neu; Zertifikat geprüft; höchstens 512 KB, 6 Sekunden, 3 Weiterleitungen, 3 zugleich; weitergegeben wird nur Titel und Beschreibung als Text | `fetch-page.test.ts`, `suggest.test.ts`, `links.spec.ts` |
 | Suche | nur Veröffentlichtes in der aktuellen Fassung; Eingabe höchstens 100 Zeichen und 8 Wörter, als Parameter an die Datenbank; Ausgabe nur als Text | `search.test.ts`, `library.test.ts`, `suche.spec.ts` |
 | Markdown | wird nur auf der Inhalte-Adresse und in der Sandbox als HTML ausgeliefert, höchstens 256 KB je Datei, begrenzte Verschachtelung | `markdown.test.ts`, `portal.spec.ts` |
 | Änderungen | Anmeldename, Herkunft und Größe werden zentral geprüft, jede Änderung steht im Protokoll | `hooks.server.ts`, `verwaltung.spec.ts` |
@@ -44,6 +45,8 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 - **HTML in Markdown erlaubt:** Es läuft in derselben Sandbox wie hochgeladenes HTML.
 - **Workflows im Pull Request:** GitHub führt die Fassung aus dem Pull Request aus. Änderungen unter `.github/` beim Merge selbst ansehen.
 - **Werkzeuge der CI:** Semgrep ist auf eine Version festgelegt, seine Unterpakete nicht. Der Job hat nur Leserechte.
+
+- **Der Server ruft eingetragene Adressen ab:** Das können nur Verwaltende auslösen. Wer eine Adresse einträgt, erfährt, ob der Server sie erreicht. Interne Systeme mit **öffentlicher** Adresse kann die App nicht erkennen; dafür die Regel in der Firewall setzen, siehe [inbetriebnahme.md](inbetriebnahme.md).
 
 ## Stand je ASVS-Kapitel
 
@@ -73,6 +76,7 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 
 - Gegenprobe zum Anmeldenamen am echten Proxy nach jeder Änderung dort wiederholen ([inbetriebnahme.md](inbetriebnahme.md), Schritt 3).
 - Der Port der App darf nur für den Proxy erreichbar sein.
+- Ausgehend dem Container nur DNS und Port 443 ins Internet erlauben, eigene Netze sperren ([inbetriebnahme.md](inbetriebnahme.md), Schritt 1).
 - Sicherungen auf ein anderes Gerät legen und das Wiederherstellen einmal im Jahr üben.
 - Prüfung nach größeren Änderungen wiederholen.
 

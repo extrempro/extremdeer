@@ -12,6 +12,8 @@
 2. `APP_BIND` auf die Adresse setzen, über die der Proxy zugreift. **Nie `0.0.0.0`:** Wer die App am Proxy vorbei erreicht, kann einen Anmeldenamen vortäuschen.
 3. `docker compose up -d`, dann `docker compose ps`: Der Dienst muss „healthy“ sein.
 
+4. Für Vorschläge bei Links braucht der Dienst `app` ausgehend DNS und Port 443 ins Internet. In der Firewall nur das erlauben und **eigene Netze sperren**, auch solche mit öffentlichen Adressen. Ohne diese Freigabe läuft alles andere, nur der Vorschlag bleibt leer. Ein Internet-Proxy wird nicht unterstützt.
+
 Startet er nicht, nennt `docker compose logs app` die fehlende oder falsche Adresse.
 
 ## 2. Proxy einrichten

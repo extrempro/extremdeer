@@ -72,8 +72,12 @@ test('Handbuch hochladen, ansehen, ersetzen, zurückholen und unverändert herun
 	await send(page, 'Handbuch Drucken.zip', zip);
 	await expect(page.getByText('Handbuch erkannt: 5 Dateien, Startseite index.html')).toBeVisible();
 	await expect(page.getByText('Der äußere Ordner „buch“ wurde übersprungen')).toBeVisible();
-	await expect(page.getByLabel('Titel *')).toHaveValue('');
+	const name = page.getByLabel('Titel *');
+	await expect(name).toHaveValue('Beispielbuch');
+	await expect(page.getByText('Vorschlag aus der Datei')).toHaveCount(1);
 	await check(page);
+	await name.fill('');
+	await expect(page.getByText('Vorschlag aus der Datei')).toHaveCount(0);
 
 	// Ohne Titel geht es nicht weiter
 	await button(page, 'Veröffentlichen').click();
@@ -169,6 +173,45 @@ test('Prüfung sagt, was nicht passt', async ({ page }) => {
 	await expect(page.getByLabel('Titel *')).toHaveValue(title);
 	await button(page, 'Als Entwurf speichern').click();
 	await expect(row(page, title)).toContainText('Entwurf');
+});
+
+test('Vorschläge aus der Datei folgen der Startseite und überschreiben nichts', async ({
+	page
+}) => {
+	const about = (text: string) => `<meta name="description" content="${text}">`;
+	await open(page, '/verwaltung/hochladen');
+	await send(
+		page,
+		'zwei.zip',
+		makeZip([
+			{ name: 'a.html', data: HTML('Seite A', about('Über &lt;b&gt;A&lt;/b&gt;')) },
+			{ name: 'b.html', data: HTML('Seite B', about('Über B')) },
+			{ name: 'c.html', data: '<p>Kurz</p>' }
+		])
+	);
+	const start = page.getByLabel('Startseite *');
+	const title = page.getByLabel('Titel *');
+	const description = page.getByLabel('Beschreibung');
+	await start.selectOption('a.html');
+	await expect(title).toHaveValue('Seite A');
+	await expect(description).toHaveValue('Über <b>A</b>');
+	await start.selectOption('b.html');
+	await expect(title).toHaveValue('Seite B');
+	await expect(page.getByText('Vorschlag aus der Datei')).toHaveCount(2);
+	await check(page);
+	await title.fill('Eigener Titel');
+	await expect(page.getByText('Vorschlag aus der Datei')).toHaveCount(1);
+	await start.selectOption('c.html');
+	await expect(title).toHaveValue('Eigener Titel');
+	await expect(description).toHaveValue('');
+	// Andere Datei: der eigene Titel bleibt auch dann
+	await send(
+		page,
+		'c.md',
+		Buffer.from('---\ntitle: C\n---\n\nEin Absatz, der als Beschreibung taugt.')
+	);
+	await expect(description).toHaveValue('Ein Absatz, der als Beschreibung taugt.');
+	await expect(title).toHaveValue('Eigener Titel');
 });
 
 test('Ordner anlegen, verschieben, umbenennen, löschen und Inhalt wiederherstellen', async ({
