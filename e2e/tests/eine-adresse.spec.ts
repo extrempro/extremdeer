@@ -103,7 +103,7 @@ test('Ein bösartiger Inhalt kommt nicht an die Verwaltung', async ({ page }) =>
 	const out = {};
 	const say = () => (document.getElementById('r').textContent = JSON.stringify(out));
 	const tries = {
-		cookie: () => document.cookie, storage: () => localStorage.length,
+		cookie: () => document.cookie, storage: () => { if (!localStorage.length && !Object.keys(localStorage).length) throw 0; },
 		parent: () => parent.document.title, top: () => top.location.pathname,
 		worker: () => { if (navigator.serviceWorker) return navigator.serviceWorker.controller; throw 0; }
 	};
@@ -132,6 +132,10 @@ test('Ein bösartiger Inhalt kommt nicht an die Verwaltung', async ({ page }) =>
 	await signIn(page);
 	const reached: string[] = [];
 	page.on('response', (r) => r.frame() !== page.mainFrame() && reached.push(r.url()));
+	await page.goto(home);
+	await page.evaluate(() =>
+		localStorage.setItem('werte:anderer', '{"title":"A","entries":[["a","1"]]}')
+	);
 	await page.goto(`${home}/${slug(title)}/`);
 	const src = (await page.locator('iframe').getAttribute('src'))!;
 	const result = async () =>

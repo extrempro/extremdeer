@@ -4,6 +4,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ## Unveröffentlicht
 
+## [0.11.0] – 2026-12-23
+
+### Neu
+
+- Werkzeuge behalten Werte, die sie mit `localStorage` speichern, auch nach dem Neuladen und bei einer neuen Fassung. Jedes sieht nur die eigenen, gespeichert wird nur im Browser
+- „Gespeicherte Daten“ unter der Liste und „Gespeicherte Daten löschen“ beim Lesen
+- Neuladen findet die Stelle auch in Inhalten, bei denen nur ein Bereich der Seite scrollt
+
 ## [0.10.0] – 2026-12-23
 
 ### Neu

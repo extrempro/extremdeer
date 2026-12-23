@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.10.0
+Stand: Version 0.11.0
 
 | Daten | Zweck | Wo | Wer sieht sie | Speicherdauer |
 |---|---|---|---|---|
@@ -14,6 +14,7 @@ Stand: Version 0.10.0
 - Das Portal zeigt nie, wer etwas hochgeladen hat, wie die Datei heißt oder in welchem Ordner sie liegt. Beim Herunterladen erscheint der ursprüngliche Dateiname.
 - Ob die Effekte an sind, merkt sich der Browser selbst (lokaler Speicher), nur nach eigener Wahl.
 - Der Name eines Inhalts und die gelesene Seite darin stehen in der Adresse und damit im Verlauf des Browsers und, falls eingeschaltet, im Zugriffsprotokoll des Proxys.
+- Werkzeuge können Werte speichern. Sie liegen nur in diesem Browser, der Server bekommt sie nicht. Sie bleiben, bis sie jemand löscht: beim Lesen, unter der Liste oder über den Browser. An einem gemeinsam benutzten Gerät sieht sie auch die nächste Person.
 - Wie weit gescrollt wurde, merkt sich der Browser bis zum Schließen des Tabs, nur für das Neuladen. Es verlässt ihn nicht.
 - Suchwörter speichert die App nicht. Sie stehen aber in der Adresse (`?q=`) und damit im Verlauf des Browsers und, falls eingeschaltet, im Zugriffsprotokoll des Proxys.
 - Eingetragene Links öffnet erst der Browser der Person. Die fremde Seite erfährt dabei nicht, von welcher Seite der Klick kam. Alte Adressen stehen im Protokoll, ohne den Teil hinter `?` oder `#`.

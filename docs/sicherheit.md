@@ -22,6 +22,7 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 | Abruf für Vorschläge | nur mit Anmeldename und von der eigenen Seite; nur `https`, Port 443 und Hostnamen; alle aufgelösten Adressen müssen öffentlich sein, verbunden wird genau mit der geprüften, bei jeder Weiterleitung neu; Zertifikat geprüft; höchstens 512 KB, 6 Sekunden, 3 Weiterleitungen, 3 zugleich; weitergegeben wird nur Titel und Beschreibung als Text | `fetch-page.test.ts`, `suggest.test.ts`, `links.spec.ts` |
 | Namen in der Adresse | nur a–z, 0–9 und Bindestrich; öffnen nur Veröffentlichtes, sonst dieselbe Antwort wie bei Unbekanntem; feste Seiten der App haben Vorrang | `slug.test.ts`, `library.test.ts`, `portal.spec.ts` |
 | Meldungen aus Inhalten | zählen nur aus dem eigenen Rahmen; angenommen wird allein eine Stelle im selben Inhalt, als Text in der eigenen Adresse | `place.test.ts`, `portal.spec.ts` |
+| Gespeicherte Werte von Inhalten | liegen im Browser unter der Portal-Adresse, je Inhalt getrennt; ein Inhalt bekommt nur die eigenen und kann nur diese ändern, wohin geschrieben wird, bestimmt das Portal; Anzahl, Größe und Form begrenzt | `kept.test.ts`, `keeper.test.ts`, `werte.spec.ts` |
 | Suche | nur Veröffentlichtes in der aktuellen Fassung; Eingabe höchstens 100 Zeichen und 8 Wörter, als Parameter an die Datenbank; Ausgabe nur als Text | `search.test.ts`, `library.test.ts`, `suche.spec.ts` |
 | Markdown | wird nur auf der Inhalte-Adresse und in der Sandbox als HTML ausgeliefert, höchstens 256 KB je Datei, begrenzte Verschachtelung | `markdown.test.ts`, `portal.spec.ts` |
 | Änderungen | Anmeldename, Herkunft und Größe werden zentral geprüft, jede Änderung steht im Protokoll | `hooks.server.ts`, `verwaltung.spec.ts` |
@@ -55,6 +56,8 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 - **Inhalte füllen das Fenster unter der Portal-Adresse:** Ein Inhalt könnte so aussehen wie das Portal selbst. Direkt unter `/i/…` geöffnet, kann er bei einer gemeinsamen Adresse auch die Adresszeile auf eine Seite der App umschreiben. Auf dessen Daten kommt er auch dann nicht. Inhalte stellen nur Verwaltende ein.
 - **Namen von Links leiten weiter:** `/<Name>/` eines eingetragenen Links führt auf die fremde Seite. Ziele tragen nur Verwaltende ein.
 
+- **Werkzeuge speichern im Browser:** Was sie ablegen, bestimmen sie selbst. Es liegt unverschlüsselt im Browser und ist an einem gemeinsam benutzten Gerät für andere sichtbar. Zugangsdaten gehören nicht in solche Werkzeuge. Alle Inhalte teilen sich den Platz des Browsers für diese Adresse; ein Inhalt, der ihn mehrfach füllt, nimmt ihn anderen weg.
+
 ## Stand je ASVS-Kapitel
 
 Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
@@ -86,6 +89,22 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 - Ausgehend dem Container nur DNS und Port 443 ins Internet erlauben, eigene Netze sperren ([inbetriebnahme.md](inbetriebnahme.md), Schritt 1).
 - Sicherungen auf ein anderes Gerät legen und das Wiederherstellen einmal im Jahr üben.
 - Prüfung nach größeren Änderungen wiederholen.
+
+## Nachprüfung 0.11.0
+
+Berührt: Auslieferung der Inhalte, neue Skripte darin, Paketdateien. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz mit präparierten Inhalten im Browser, nur lokal. Keine Funde der Stufe hoch: kein Ausbruch, kein HTML aus Werten oder Titeln, kein Lesen oder Ändern gespeicherter Werte anderer Inhalte.
+
+| # | Fund (vor der Veröffentlichung) | Schwere | Bezug | Stand |
+|---|---|---|---|---|
+| P1 | Zwei präparierte Inhalte konnten mit Steuerzeichen den ganzen Platz des Browsers belegen; andere speicherten dann nichts mehr | mittel | V15 | behoben vor 0.11.0: gezählt wird, was wirklich geschrieben wird, `kept.test.ts`. Rund zehn volle Inhalte füllen ihn weiterhin |
+| P2 | Seiten mit einer XML-Zeile vor dem Doctype erschienen nach alten Darstellungsregeln; ungewöhnliche Kommentare verschoben das Skript | mittel | V1 | behoben vor 0.11.0, `keeper.test.ts` |
+| P3 | Folgte man in einem Inhalt einem Link auf einen anderen, sah dieser die Werte des ersten | niedrig | V8 | behoben vor 0.11.0, `keeper.test.ts` |
+| P4 | Passte eine Änderung nicht mehr hinein, gingen auch andere verloren | niedrig | V2 | behoben vor 0.11.0, `kept.test.ts` |
+| P5 | Werte, die ein Werkzeug erst beim Verlassen der Seite speichert, gehen verloren | niedrig | V2 | bekannte Grenze, siehe [spec.md](spec.md) |
+
+Ohne Fund geprüft: Meldungen aus verschachtelten Rahmen, falsche Schlüssel und Typen, Flut großer und kleiner Meldungen, Löschen während geschrieben wird, Länge und Zwischenspeicher der Auslieferung, offene Dateien nach abgebrochenen Anfragen, präparierte Seitenanfänge gegen die Erkennung.
+
+Nicht geprüft: Firefox und Safari, echte Handys.
 
 ## Nachprüfung 0.10.0
 

@@ -3,6 +3,15 @@ export type Release = { version: string; date: string; items: string[] };
 /** What people notice in the app, newest first. Technical changes only go into CHANGELOG.md. */
 export const RELEASES: Release[] = [
 	{
+		version: '0.11.0',
+		date: '2026-12-23',
+		items: [
+			'Werkzeuge merken sich ihre Werte, wenn sie dafür gebaut sind. Gespeichert wird nur in deinem Browser.',
+			'Gespeicherte Daten kannst du unter der Liste oder beim Lesen löschen.',
+			'Neuladen führt in mehr Handbüchern an dieselbe Stelle zurück.'
+		]
+	},
+	{
 		version: '0.10.0',
 		date: '2026-12-23',
 		items: ['Portal und Verwaltung können jetzt unter derselben Adresse liegen.']

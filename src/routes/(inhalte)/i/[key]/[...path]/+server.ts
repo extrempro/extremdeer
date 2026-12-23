@@ -3,9 +3,10 @@ import { open, readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import type { RequestHandler } from '@sveltejs/kit';
 import { library } from '#lib/server/config.ts';
-import { followedBy, forwardPage, parseRange } from '#lib/server/delivery.ts';
+import { forwardPage, parseRange, withAdded } from '#lib/server/delivery.ts';
+import { KEEPER, keeperPlace, START_SIZE } from '#lib/server/keeper.ts';
 import { MAX_MARKDOWN, markdownPage } from '#lib/server/markdown.ts';
-import { REPORTER, takesReporter } from '#lib/server/reporter.ts';
+import { REPORTER, takesScripts } from '#lib/server/reporter.ts';
 import type { StoredFile } from '#lib/server/store/library.ts';
 import { decodeText } from '#lib/server/store/text.ts';
 import { DOWNLOAD, extension } from '#lib/server/store/types.ts';
@@ -53,9 +54,9 @@ export const GET: RequestHandler<Address> = async ({ params, url, request }) => 
 		file = index;
 	}
 
-	const end = file.type.startsWith('text/html') && (await canReport(file)) ? REPORTER : '';
-	// Another version may add another script, so the tag of the file alone is not enough
-	const tag = end ? `"${VERSION}-${file.tag.slice(1)}` : file.tag;
+	const at = file.type.startsWith('text/html') ? await scriptPlace(file) : null;
+	// Another version may add other scripts, so the tag of the file alone is not enough
+	const tag = at !== null ? `"${VERSION}-${file.tag.slice(1)}` : file.tag;
 	const headers = new Headers({ 'Content-Type': file.type, ETag: tag, Vary: 'Origin' });
 	if (file.type === DOWNLOAD) headers.set('Content-Disposition', 'attachment');
 	// Pages in the sandbox have the origin "null"; browsers ask for permission for fonts and modules
@@ -69,23 +70,25 @@ export const GET: RequestHandler<Address> = async ({ params, url, request }) => 
 	const range = headers.has('Accept-Ranges')
 		? parseRange(request.headers.get('range'), file.size)
 		: null;
-	const size = file.size + Buffer.byteLength(end);
+	const size = file.size + (at === null ? 0 : Buffer.byteLength(KEEPER + REPORTER));
 	headers.set('Content-Length', String(range ? range.end - range.start + 1 : size));
 	if (range) headers.set('Content-Range', `bytes ${range.start}-${range.end}/${file.size}`);
 	const status = range ? 206 : 200;
 	if (!file.size || request.method === 'HEAD') return new Response(null, { status, headers });
-	const body = end
-		? Readable.from(followedBy(file.disk, end))
-		: createReadStream(file.disk, range ?? {});
+	const body =
+		at === null
+			? createReadStream(file.disk, range ?? {})
+			: Readable.from(withAdded(file.disk, at, KEEPER, REPORTER));
 	return new Response(Readable.toWeb(body) as ReadableStream, { status, headers });
 };
 
-async function canReport({ disk, size }: StoredFile): Promise<boolean> {
-	if (!size) return false;
+/** Byte where the first script goes in, or null for a page that gets none */
+async function scriptPlace({ disk, size }: StoredFile): Promise<number | null> {
+	if (!size) return null;
 	const file = await open(disk);
 	try {
-		const { buffer } = await file.read(Buffer.alloc(2), 0, 2, 0);
-		return takesReporter(buffer);
+		const { buffer, bytesRead } = await file.read(Buffer.alloc(START_SIZE), 0, START_SIZE, 0);
+		return takesScripts(buffer) ? keeperPlace(buffer.subarray(0, bytesRead)) : null;
 	} finally {
 		await file.close();
 	}

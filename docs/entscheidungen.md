@@ -2,6 +2,16 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.11.0 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| Das Portal speichert stellvertretend für die Inhalte | `allow-same-origin` gäbe jedem Inhalt den Zugriff auf Portal, Verwaltung und die Daten aller anderen. |
+| Werte kommen über den Namen des Rahmens hinein | `localStorage` antwortet sofort, eine Nachricht vom Portal käme erst nach den Skripten des Werkzeugs an. |
+| Der Rahmen entsteht erst im Browser | Der Server kennt die Werte nicht. Ohne JavaScript erscheint der Inhalt wie bisher, ohne Werte. |
+| Eingabefelder werden nicht von allein gemerkt | Das könnte Passwörter mitspeichern, und viele Werkzeuge rechnen danach nicht neu. |
+| Gespeichert wird im Browser, nicht auf dem Server | Keine neuen Daten über Personen auf dem Server, keine Anmeldung zum Lesen nötig. |
+
 ## 0.10.0 – 23.12.2026
 
 | Entscheidung | Grund |
