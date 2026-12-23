@@ -16,6 +16,25 @@ type Env = { scheme?: Scheme };
  */
 const md = new MarkdownIt({ html: true });
 
+/**
+ * Links in links in links: 20 levels within a paragraph are plenty, and deeper ones
+ * are what takes long. Lists keep the usual limit, theirs would swallow text.
+ */
+const INLINE_NESTING = 20;
+md.core.ruler.at('inline', (state) => {
+	const usual = md.options.maxNesting;
+	md.set({ maxNesting: INLINE_NESTING });
+	try {
+		for (const token of state.tokens) {
+			if (token.type !== 'inline') continue;
+			token.children = [];
+			md.inline.parse(token.content, md, state.env, token.children);
+		}
+	} finally {
+		md.set({ maxNesting: usual });
+	}
+});
+
 /** Same rule as on the usual code platforms, so links to headings keep working */
 const slug = (text: string): string =>
 	text

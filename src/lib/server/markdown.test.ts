@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { markdownPage, renderMarkdown } from './markdown.ts';
+import { MAX_MARKDOWN, markdownPage, renderMarkdown } from './markdown.ts';
 
 it('gives headings an address, twice the same name gets a number', () => {
 	const html = renderMarkdown('# Über `git`: los!\n\n## Teil\n\n## Teil');
@@ -35,8 +35,17 @@ it('writes title and file name as text', () => {
 });
 
 it('stays quick with hostile text', () => {
-	const start = Date.now();
-	for (const part of ['[', '![[', '*', '`', '<', '|a', '- '])
-		renderMarkdown(part.repeat(Math.floor(60_000 / part.length)));
-	expect(Date.now() - start).toBeLessThan(5000);
+	// Without the limit for nesting the first ones take about a second each
+	for (const part of ['[![', '[', '![](', '*a_', '- a\n  ', '`` ` ', `${'[!['.repeat(5000)}\n\n`]) {
+		const text = part.repeat(Math.ceil(MAX_MARKDOWN / part.length)).slice(0, MAX_MARKDOWN);
+		const start = performance.now();
+		renderMarkdown(text);
+		expect(performance.now() - start, part.slice(0, 8)).toBeLessThan(700);
+	}
+});
+
+it('loses no text in deep lists and many brackets', () => {
+	const list = Array.from({ length: 15 }, (_, i) => `${'  '.repeat(i)}- Ebene ${i}.`).join('\n');
+	expect(renderMarkdown(list).match(/Ebene/g)).toHaveLength(15);
+	expect(renderMarkdown('['.repeat(60) + 'Ende')).toContain(`${'['.repeat(60)}Ende`);
 });

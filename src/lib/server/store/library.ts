@@ -5,11 +5,10 @@ import { basename, join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { DatabaseSync } from 'node:sqlite';
-import { MAX_MARKDOWN, renderMarkdown } from '../markdown.ts';
 import { openDatabase, transaction } from './db.ts';
-import { inspect, MAX_SCAN, MAX_SCAN_TOTAL, type Kind, type Report } from './inspect.ts';
+import { inspect, type Kind, type Report } from './inspect.ts';
 import { LIMITS } from './limits.ts';
-import { linksIn, type Link } from './links.ts';
+import type { Link } from './links.ts';
 import { Problem } from './problem.ts';
 import { cleanEmoji, cleanText } from './text.ts';
 import { extension, typeOf } from './types.ts';
@@ -407,20 +406,19 @@ export class Library {
 				type === 'zip'
 					? await this.unpackAll(dir, original)
 					: await this.single(dir, original, fileName);
+			const links = new Map<string, Link>();
 			const report = await inspect(
 				files.entries.map((f, i) => ({
 					path: f.path,
 					size: f.size,
 					read: () => readFile(join(dir, String(i)))
 				})),
-				files.outer
+				files.outer,
+				links
 			);
 			const types: string[] = [];
 			for (const [i, f] of files.entries.entries())
 				types.push(await this.contentType(f, join(dir, String(i))));
-			const links = await this.readLinks(
-				files.entries.map((f, i) => ({ ...f, disk: join(dir, String(i)) }))
-			);
 			transaction(this.db, () => {
 				this.saveLinks(token, links);
 				this.db
@@ -567,22 +565,6 @@ export class Library {
 
 	// --- Links out of the content -------------------------------------------
 
-	private async readLinks(
-		files: { path: string; size: number; disk: string }[]
-	): Promise<Map<string, Link>> {
-		const links = new Map<string, Link>();
-		let total = 0;
-		for (const file of files) {
-			const type = extension(file.path);
-			const most = type === 'md' ? MAX_MARKDOWN : MAX_SCAN;
-			if (!['html', 'htm', 'md'].includes(type) || file.size > most) continue;
-			if ((total += file.size) > MAX_SCAN_TOTAL) break;
-			const text = await readFile(file.disk, 'utf8');
-			linksIn(type === 'md' ? renderMarkdown(text) : text, links);
-		}
-		return links;
-	}
-
 	private saveLinks(token: string, links: Map<string, Link>): void {
 		this.db
 			.prepare('INSERT OR REPLACE INTO extract (token, links) VALUES (?, ?)')
@@ -598,8 +580,12 @@ export class Library {
 			const files = this.db
 				.prepare('SELECT path, number, size FROM file WHERE token = ? ORDER BY number')
 				.all(token) as { path: string; number: number; size: number }[];
-			const links = await this.readLinks(
-				files.map((f) => ({ ...f, disk: join(this.dir(token), String(f.number)) }))
+			const links = new Map<string, Link>();
+			const read = (n: number) => () => readFile(join(this.dir(token), String(n)));
+			await inspect(
+				files.map((f) => ({ ...f, read: read(f.number) })),
+				null,
+				links
 			);
 			// Deleted in the meantime? Then leave nothing behind
 			if (this.db.prepare('SELECT 1 FROM version WHERE token = ?').get(token))

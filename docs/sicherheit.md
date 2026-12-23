@@ -18,7 +18,7 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 | Ablage | Dateien liegen unter Nummern, Pfade aus dem ZIP erreichen nie das Dateisystem | `library.test.ts` |
 | Entwürfe und Papierkorb | unter der öffentlichen Kennung nicht erreichbar | `library.test.ts`, `verwaltung.spec.ts` |
 | Portal | gibt keine Namen, Dateinamen, Ordner und Vorschau-Kennungen heraus; Links aus Inhalten nur als Text; Original nur als Download | `library.test.ts`, `portal.spec.ts` |
-| Markdown | wird nur auf der Inhalte-Adresse und in der Sandbox als HTML ausgeliefert, höchstens 256 KB | `markdown.test.ts`, `portal.spec.ts` |
+| Markdown | wird nur auf der Inhalte-Adresse und in der Sandbox als HTML ausgeliefert, höchstens 256 KB je Datei, begrenzte Verschachtelung | `markdown.test.ts`, `portal.spec.ts` |
 | Änderungen | Anmeldename, Herkunft und Größe werden zentral geprüft, jede Änderung steht im Protokoll | `hooks.server.ts`, `verwaltung.spec.ts` |
 | Container | nicht root, schreibgeschützt, ohne Rechte, ohne npm, Speicher- und CPU-Grenze | `scripts/ci-container.sh` |
 | Lieferkette | Pakete mindestens 7 Tage alt, Actions per Commit, Basis-Image per Digest, Trivy vor dem Veröffentlichen, veröffentlicht wird genau das geprüfte Image, SBOM, Herkunftsnachweis | `.github/workflows` |
@@ -42,7 +42,11 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 
 ## Nachprüfung 0.3.0
 
-NACHPRUEFUNG
+Berührt: Portal, Auslieferung der Inhalte, Upload, Datenbank, Paketdateien, Container-Test. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz und im Browser, nur lokal. Behebbare Funde sind behoben und mit Tests abgesichert; ihre Beschreibung folgt nach dem Ausrollen.
+
+Ohne Fund geprüft: HTML in Titeln, Linktexten, Linkadressen, Dateinamen, Cookie und Parameter; Ausbruch aus dem Rahmen (Cookies, Speicher, Navigation, Anfragen nach außen); Entwürfe, Zurückgezogenes und Papierkorb über alle neuen Seiten; Preisgabe von Namen, Dateinamen und Kennungen; Trennung der drei Adressen; Zwischenspeicher; Herkunft von `markdown-it` und Unterpaketen.
+
+Nicht geprüft: Verhalten hinter dem echten Proxy, HTTPS, Firefox und Safari, Dauerlast.
 
 ## Nachprüfung 0.2.0
 

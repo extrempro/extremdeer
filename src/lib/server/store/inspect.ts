@@ -1,4 +1,5 @@
 import { MAX_MARKDOWN, renderMarkdown } from '../markdown.ts';
+import { linksIn, type Link } from './links.ts';
 import { extension } from './types.ts';
 
 export type Kind = 'handbuch' | 'werkzeug' | 'doku';
@@ -16,8 +17,10 @@ export type Report = {
 };
 
 /** Larger text files are delivered, but not searched for hints */
-export const MAX_SCAN = 2 * 1024 * 1024;
-export const MAX_SCAN_TOTAL = 40 * 1024 * 1024;
+const MAX_SCAN = 2 * 1024 * 1024;
+/** Markdown is converted first, that takes longer */
+const MAX_MARKDOWN_TOTAL = 10 * 1024 * 1024;
+const MAX_SCAN_TOTAL = 40 * 1024 * 1024;
 
 const PLACEHOLDER =
 	/\[(?:Vorname|Nachname|Name|Firma|Anschrift|Adresse|Straße|PLZ|Ort|Telefon|E-Mail|Mail|Datum|Platzhalter|Ihr|Ihre|Dein|Deine|Hier)\b[^\]\n<]{0,60}\]|\bLorem ipsum\b|\bMustermann\b|\bMusterstraße\b/g;
@@ -124,8 +127,15 @@ function scanPage(path: string, text: string, paths: Set<string>, found: Found):
 	}
 }
 
-/** Looks at an unpacked upload and says what the person should know before publishing. */
-export async function inspect(files: Source[], outer: string | null): Promise<Report> {
+/**
+ * Looks at an unpacked upload and says what the person should know before publishing.
+ * Collects the links out of it on the way.
+ */
+export async function inspect(
+	files: Source[],
+	outer: string | null,
+	links = new Map<string, Link>()
+): Promise<Report> {
 	const checks: Check[] = [];
 	const paths = new Set(files.map((f) => f.path));
 	const pages = files.filter((f) => ['html', 'htm'].includes(extension(f.path))).map((f) => f.path);
@@ -184,12 +194,21 @@ export async function inspect(files: Source[], outer: string | null): Promise<Re
 		text: 0
 	};
 	let scanned = 0;
+	let converted = 0;
 	let skipped = 0;
 	const large: string[] = [];
 	for (const file of files) {
 		const type = extension(file.path);
 		if (!['html', 'htm', 'css', 'js', 'mjs', 'md'].includes(type)) continue;
 		if (file.size > MAX_SCAN || scanned + file.size > MAX_SCAN_TOTAL) {
+			skipped++;
+			continue;
+		}
+		if (
+			type === 'md' &&
+			file.size <= MAX_MARKDOWN &&
+			(converted += file.size) > MAX_MARKDOWN_TOTAL
+		) {
 			skipped++;
 			continue;
 		}
@@ -203,7 +222,10 @@ export async function inspect(files: Source[], outer: string | null): Promise<Re
 		else if (type === 'js' || type === 'mjs') {
 			found.scripts = true;
 			scanScript(text, found);
-		} else scanPage(file.path, text, paths, found);
+		} else {
+			scanPage(file.path, text, paths, found);
+			linksIn(text, links);
+		}
 	}
 
 	const kind: Kind = doc
