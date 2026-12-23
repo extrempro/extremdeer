@@ -62,6 +62,8 @@ Vor einem Update sichern. Eine ältere Version startet nicht mit einer neueren D
 
 `EXTREMDEER_VERSION` auf die neue Version setzen und `docker compose up -d` (oder Git-Sync). Unten rechts auf der Seite steht, welche Version läuft. Zurück geht es genauso.
 
+Statt einer Nummer geht auch `EXTREMDEER_VERSION=latest`, dann mit `docker compose pull && docker compose up -d`. Empfohlen ist die feste Nummer: Mit `latest` kann ein Update unbemerkt vor der Sicherung kommen.
+
 Herkunft eines Images prüfen:
 
 ```bash

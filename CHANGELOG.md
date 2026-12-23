@@ -19,6 +19,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 ### Geändert
 
 - Neues Volume `daten` für Datenbank und Dateien
+- Das Image der neuesten Version gibt es zusätzlich als `latest`
 - Ohne erkannten Anmeldenamen zeigt die Verwaltung nur noch die Prüfseite, jetzt unter `/verwaltung/pruefung`
 
 ## [0.1.1] – 2026-12-23

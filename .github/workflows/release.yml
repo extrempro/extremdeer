@@ -2,7 +2,8 @@ name: Release
 
 # Nach dem Merge auf main: Gibt es die Version aus package.json noch nicht, wird
 #   1. das Image gebaut und auf bekannte Lücken geprüft,
-#   2. als ghcr.io/extrempro/extremdeer:<Version> veröffentlicht (mit Herkunftsnachweis),
+#   2. als ghcr.io/extrempro/extremdeer:<Version> veröffentlicht (mit Herkunftsnachweis)
+#      und zusätzlich als :latest markiert,
 #   3. ein GitHub-Release mit Tag, Text aus CHANGELOG.md und Stückliste (SBOM) angelegt.
 # Das Release kommt zuletzt: Schlägt vorher etwas fehl, lässt sich der Lauf wiederholen.
 on:
@@ -103,6 +104,13 @@ jobs:
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
           create-storage-record: false
+      # Erst nach dem Nachweis: latest zeigt immer auf ein geprüftes Image mit Nachweis
+      - name: latest auf diese Version setzen
+        env:
+          BILD: ${{ env.IMAGE }}:${{ needs.version.outputs.neu }}
+        run: |
+          docker tag "$BILD" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
 
   release:
     runs-on: ubuntu-latest

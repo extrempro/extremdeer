@@ -45,6 +45,7 @@ Ohne Fund geprüft: präparierte ZIP-Dateien (Pfadausbruch, Verknüpfungen, Bomb
 Nicht geprüft: Containerstart durch den Prüfer (läuft in der CI), Verhalten hinter dem echten Proxy, Dauerlast.
 
 - **Speicherplatz:** Höchstens 30 offene Uploads zu je 400 MB entpackt, nach 24 Stunden gelöscht. Das Volume braucht entsprechend Platz.
+- **`latest`:** wird erst nach Prüfung und Herkunftsnachweis gesetzt und zeigt auf dasselbe Image wie die Versionsnummer.
 
 ## Nachprüfung 0.1.1 (23.12.2026)
 

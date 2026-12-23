@@ -34,6 +34,6 @@ Neueste oben: Entscheidung, Grund, Version.
 | Anfragen nach außen für Inhalte gesperrt | Inhalte sollen vollständig sein und keine Daten nach draußen geben. Folge: Schriften und Skripte aus dem Internet laden nicht. |
 | SQLite statt PostgreSQL (ab Etappe 2) | Kleine Installation ohne Mandanten und Benutzerkonten. Kommen getrennte Rechte dazu, ist ein Umzug nötig. |
 | Anmeldung am Proxy statt in der App | Vorgabe. Ob der Name ankommt, klärt die Prüfseite. |
-| Release zuletzt, Image vorher geprüft | Es gibt kein Release ohne geprüftes Image. Kein `latest`: Der Server nennt immer eine feste Version. |
+| Release zuletzt, Image vorher geprüft | Es gibt kein Release ohne geprüftes Image. `latest` zeigt auf dasselbe Image wie die neueste Version. Im Betrieb empfohlen bleibt die feste Version: Sie macht Updates bewusst und das Zurückgehen einfach. |
 | Keine PWA | Nur im internen Netz erreichbar, offline ohne Nutzen. |
 | `style-src-attr 'unsafe-inline'` | SvelteKit versteckt seine Ansage für Screenreader mit einem Style-Attribut. Style-Blöcke bleiben gesperrt. |
