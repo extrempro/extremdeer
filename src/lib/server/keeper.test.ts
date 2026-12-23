@@ -133,7 +133,7 @@ describe('the stand-in for the storage', () => {
 		).toBe('{"a":1}');
 	});
 
-	it('says when it is full, and works alone', () => {
+	it('says when it is full, and works alone', async () => {
 		const { run, listeners, window } = page();
 		const fill = (n: number) => `localStorage.setItem('a', 'x'.repeat(${n}))`;
 		run(fill(MAX_KEPT - 10));
@@ -148,5 +148,7 @@ describe('the stand-in for the storage', () => {
 		alone.run('localStorage.a = 1');
 		expect(alone.run('localStorage.a')).toBe('1');
 		expect(alone.sent).toEqual([]);
+		await Promise.resolve();
+		expect(page(alone.real.name, true).run('localStorage.a')).toBe('1');
 	});
 });

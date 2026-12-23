@@ -11,12 +11,13 @@ import { AREAS, FRAME_NAME, MAX_KEPT } from '../kept.ts';
  */
 const SCRIPT = `(function () {
 	document.currentScript.remove();
-	var mark = ${JSON.stringify(FRAME_NAME)}, start = null, full = false, all = {}, alone = parent === window;
+	var mark = ${JSON.stringify(FRAME_NAME)}, start = null, full = false, all = {}, framed = parent !== window, foreign = false;
+	var item = location.pathname.split('/')[2];
 	var cost = function (key, value) { return JSON.stringify([key, value]).length; };
 	if (String(name).indexOf(mark) === 0) {
 		try { start = JSON.parse(name.slice(mark.length)); } catch (e) { start = {}; }
 		// A link led to another item: these values are not for it, and its own not for the first
-		if (location.pathname.indexOf('/i/' + start.item + '/') !== 0) { start = {}; alone = true; }
+		if (start.item !== item) { start = {}; foreign = framed; }
 	}
 	// The content sees a name of its own, empty at first as usual
 	var real = Object.getOwnPropertyDescriptor(window, 'name'), shown = start ? '' : name;
@@ -27,11 +28,11 @@ const SCRIPT = `(function () {
 	});
 	var soon = false;
 	var carry = function () {
-		if (soon || alone) return;
+		if (soon || foreign) return;
 		soon = true;
 		queueMicrotask(function () {
 			soon = false;
-			var now = { item: start && start.item };
+			var now = { item: item };
 			for (var area in all) now[area] = Array.from(all[area]);
 			real.set.call(window, mark + JSON.stringify(now));
 		});
@@ -42,7 +43,7 @@ const SCRIPT = `(function () {
 		data.forEach(function (value, key) { size += cost(key, value); });
 		var send = function (key, value) {
 			carry();
-			if (!alone) parent.postMessage({ type: 'store', area: area, key: key, value: value }, '*');
+			if (framed && !foreign) parent.postMessage({ type: 'store', area: area, key: key, value: value }, '*');
 		};
 		var methods = {
 			getItem: function (key) { key = String(key); return data.has(key) ? data.get(key) : null; },
