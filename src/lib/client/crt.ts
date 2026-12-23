@@ -94,6 +94,7 @@ export function crt(app: HTMLElement): () => void {
 	glass.append(beam);
 	layer.append(svg('svg', { width: 0, height: 0 }, filter), ground, glass);
 	document.body.append(layer);
+	app.classList.add('tube');
 	app.style.filter = 'url(#crt)';
 
 	let frame = 0;
@@ -101,6 +102,7 @@ export function crt(app: HTMLElement): () => void {
 	const end = () => {
 		cancelAnimationFrame(frame);
 		app.style.filter = '';
+		app.classList.remove('tube');
 		layer.remove();
 	};
 	const draw = (now: number) => {

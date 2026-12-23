@@ -580,6 +580,12 @@ mark {
 }
 
 /* Tube monitor, drawn by src/lib/client/crt.ts */
+/* The page takes its ground along, over the whole window; black shows only at the bent edges */
+.app.tube {
+	background: var(--bg);
+	box-shadow: 0 0 0 100vmax var(--bg);
+}
+
 .crt div {
 	position: fixed;
 	inset: 0;
