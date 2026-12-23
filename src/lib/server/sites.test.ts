@@ -1,7 +1,15 @@
 import { globSync } from 'node:fs';
 import { RESERVED } from '../slug.ts';
 import { describe, expect, it } from 'vitest';
-import { HEALTH_ROUTE, readOrigins, singleHost, siteForHost, siteForRoute } from './sites.ts';
+import {
+	HEALTH_ROUTE,
+	readOrigins,
+	singleHost,
+	siteFor,
+	siteForPath,
+	siteForRoute,
+	sitesForHost
+} from './sites.ts';
 
 const env = {
 	PORTAL_ORIGIN: 'https://portal.example.com',
@@ -16,7 +24,10 @@ describe('readOrigins', () => {
 		);
 	});
 	it.each([
-		['missing', { ...env, ADMIN_ORIGIN: undefined }],
+		['no portal', { ...env, PORTAL_ORIGIN: undefined }],
+		['nothing', {}],
+		['no admin', { ...env, ADMIN_ORIGIN: undefined }],
+		['no content', { ...env, CONTENT_ORIGIN: '' }],
 		['not an address', { ...env, ADMIN_ORIGIN: 'verwaltung' }],
 		['with a path', { ...env, ADMIN_ORIGIN: 'https://portal.example.com/verwaltung' }],
 		['other scheme', { ...env, ADMIN_ORIGIN: 'ftp://verwaltung.example.com' }],
@@ -27,12 +38,46 @@ describe('readOrigins', () => {
 	});
 });
 
-describe('siteForHost', () => {
+describe('one address for everything', () => {
+	const all = readOrigins({ PORTAL_ORIGIN: 'https://deer.example.com/', CONTENT_ORIGIN: '' });
+	const served = sitesForHost(all, 'deer.example.com');
+	it('is the one of the portal', () => {
+		expect(new Set(Object.values(all))).toEqual(new Set(['https://deer.example.com']));
+		expect(served).toEqual(['portal', 'admin', 'content']);
+		expect(sitesForHost(all, 'verwaltung.example.com')).toEqual([]);
+	});
+	it.each([
+		['/verwaltung', 'admin'],
+		['/verwaltung/link', 'admin'],
+		['/(inhalte)/i/[key]/[...path]', 'content'],
+		['/(portal)/[slug=slug]/[...path]', 'portal'],
+		[null, 'portal']
+	])('the route decides: %s', (route, site) => expect(siteFor(served, route)).toBe(site));
+	it.each([
+		['/i/abc/a.html', 'content'],
+		['/i?x', 'content'],
+		['/probe', 'content'],
+		['/verwaltung?i=1', 'admin'],
+		['/', 'portal'],
+		['/index/', 'portal'],
+		['', 'portal']
+	])('first headers for %s', (path, site) => expect(siteForPath(served, path)).toBe(site));
+});
+
+it('separate addresses never answer for each other', () => {
+	const all = readOrigins(env);
+	const served = sitesForHost(all, 'portal.example.com');
+	expect(siteFor(served, '/verwaltung')).toBe('portal');
+	expect(siteForPath(served, '/i/abc/')).toBe('portal');
+	expect(siteFor([], '/verwaltung')).toBeNull();
+});
+
+describe('sitesForHost', () => {
 	const all = readOrigins(env);
 	it('knows the three host names', () => {
-		expect(siteForHost(all, 'portal.example.com')).toBe('portal');
-		expect(siteForHost(all, 'VERWALTUNG.example.com')).toBe('admin');
-		expect(siteForHost(all, 'inhalte.example.com')).toBe('content');
+		expect(sitesForHost(all, 'portal.example.com')).toEqual(['portal']);
+		expect(sitesForHost(all, 'VERWALTUNG.example.com')).toEqual(['admin']);
+		expect(sitesForHost(all, 'inhalte.example.com')).toEqual(['content']);
 	});
 	it.each([
 		'',
@@ -46,7 +91,7 @@ describe('siteForHost', () => {
 		'verwaltung.example.com.',
 		'verwaltung.example.com:443',
 		'a@verwaltung.example.com'
-	])('rejects %s', (host) => expect(siteForHost(all, host)).toBeNull());
+	])('rejects %s', (host) => expect(sitesForHost(all, host)).toEqual([]));
 });
 
 it('accepts exactly one host header', () => {

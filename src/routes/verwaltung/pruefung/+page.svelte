@@ -64,7 +64,7 @@
 <section aria-labelledby="abschottung">
 	<h2 id="abschottung">2. Abschottung der Inhalte</h2>
 	<p>
-		Eine Beispielseite von der Inhalte-Adresse versucht, was sie nicht darf. Alle Zeilen müssen
+		Eine Beispielseite aus dem Bereich der Inhalte versucht, was sie nicht darf. Alle Zeilen müssen
 		„gut“ zeigen.
 	</p>
 	<iframe src={data.probe} title="Beispielseite zur Prüfung der Abschottung"></iframe>

@@ -13,8 +13,8 @@ export default defineConfig({
 			adapter: adapter(),
 			version: { pollInterval: 5 * 60 * 1000 },
 			// Pages of the app itself. Uploaded content has its own policy
-			// (src/lib/server/headers.ts). frame-src is added at runtime in
-			// src/hooks.server.ts because the content address is configuration.
+			// (src/lib/server/headers.ts). There, frame-src is added and script-src
+			// narrowed down at runtime, because the addresses are configuration.
 			csp: {
 				mode: 'auto',
 				directives: {

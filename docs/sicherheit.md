@@ -8,9 +8,9 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 
 | Thema | Umsetzung | Nachweis |
 |---|---|---|
-| Trennung der Adressen | Route gehört zu genau einer Adresse, sonst 404; unbekannter Host 421 | `sites.test.ts`, `start.spec.ts` |
-| Hochgeladene Inhalte | eigene Adresse, CSP `sandbox` ohne `allow-same-origin` und ohne neue Fenster, keine Anfragen und Formulare nach außen, `Connection-Allowlist` für Links, Weiterleitungen und WebRTC, Einbetten nur durch Portal und Verwaltung | `headers.test.ts`, `start.spec.ts` |
-| Portal und Verwaltung | CSP mit Nonce, keine fremden Quellen, nicht einbettbar, `nosniff` | `vite.config.ts`, `headers.ts` |
+| Trennung der Bereiche | Route gehört zu genau einem Bereich, danach richten sich Anmeldename, Schutz-Kopffelder und erlaubte Methoden; mit getrennten Hostnamen über die falsche Adresse 404; unbekannter Host 421 | `sites.test.ts`, `start.spec.ts`, `eine-adresse.spec.ts` |
+| Hochgeladene Inhalte | jede Antwort mit CSP `sandbox` ohne `allow-same-origin` und ohne neue Fenster, keine Anfragen und Formulare, Dateien nur aus `/i/`, `Connection-Allowlist` für Links, Weiterleitungen und WebRTC, Einbetten nur durch Portal und Verwaltung | `headers.test.ts`, `start.spec.ts` |
+| Portal und Verwaltung | CSP mit Nonce, Skripte nur aus `/_app/`, Rahmen nur für Inhalte, keine fremden Quellen, nicht einbettbar, `nosniff` | `vite.config.ts`, `headers.ts` |
 | Jede Antwort | `server.ts` prüft den Hostnamen und setzt Schutz-Kopffelder, auch für statische Dateien und Weiterleitungen | `scripts/ci-container.sh` |
 | Anmeldename | nur bei genau einem Kopffeld, ohne unsichtbare Zeichen; ohne Namen lehnt die Verwaltung Änderungen ab | `identity.test.ts`, `start.spec.ts` |
 | Prüfseite | zeigt nur Kopffelder der eigenen Anfrage; Werte nur bei bekannten Feldern, sonst die Länge | `identity.test.ts` |
@@ -34,13 +34,15 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 ## Voraussetzungen im Betrieb
 
 - Die App vertraut dem Kopffeld mit dem Anmeldenamen. Sie darf deshalb **nur über den Proxy** erreichbar sein, und der Proxy muss ein vom Browser mitgeschicktes gleichnamiges Feld überschreiben oder entfernen.
-- Die Verwaltungs-Adresse muss am Proxy eine Anmeldung verlangen.
+- Der Proxy muss die Anmeldung verlangen, bei getrennten Adressen vor der Verwaltung. **Bei einer gemeinsamen Adresse kann er Lesen und Verwalten nicht unterscheiden: Jeder mit erkanntem Namen darf verwalten.** Sollen manche nur lesen, braucht es getrennte Adressen.
+- Der Proxy darf die Kopffelder der App nicht entfernen oder ersetzen, vor allem nicht `Content-Security-Policy`. Die Prüfseite zeigt es.
 
 ## Bewusste Entscheidungen
 
+- **Eine Adresse für Portal, Verwaltung und Inhalte:** Mit eigenen Hostnamen trennt der Browser Inhalte doppelt, durch Hostname und Sandbox. Mit einer Adresse hängt es allein an der Sandbox: Fehlte sie, etwa durch einen Fehler im Browser oder einen Proxy, der Kopffelder streicht, könnte ein Inhalt im Namen der angemeldeten Person verwalten. Vertretbar, weil nur Verwaltende Inhalte einstellen, Lesende und Verwaltende dieselben sind und die App nur im internen Netz steht. Trifft das nicht zu: getrennte Adressen einrichten.
 - **Inhalte mit `Cross-Origin-Resource-Policy: cross-origin`:** Seiten in der Sandbox haben keine Herkunft, ihre eigenen Dateien gelten daher als fremd.
 - **Inline-Skripte in Inhalten erlaubt:** Fertige Handbücher und Werkzeuge brauchen sie. Schutz bietet die Sandbox, nicht das Verbot.
-- **Wer die Kennung einer Vorschau hat, kann sie öffnen:** Das gilt für Entwürfe, zurückgezogene Inhalte und ältere Fassungen, nicht im Papierkorb. Die Inhalte-Adresse kennt keine Anmeldung. Die Kennungen haben 128 Bit und stehen nur in der Verwaltung.
+- **Wer die Kennung einer Vorschau hat, kann sie öffnen:** Das gilt für Entwürfe, zurückgezogene Inhalte und ältere Fassungen, nicht im Papierkorb. Inhalte prüfen keinen Anmeldenamen. Die Kennungen haben 128 Bit und stehen nur in der Verwaltung.
 - **Browser ohne `Connection-Allowlist`** (Firefox und Safari, Stand Dezember 2026)**:** Dort bleiben Links, Weiterleitungen und WebRTC aus Inhalten heraus möglich. Inhalte erreichen auch dann weder Portal noch Verwaltung, Cookies oder Speicher. Wer das ausschließen will, begrenzt ausgehende Verbindungen im Netz. Die Prüfseite zeigt, ob der eigene Browser sperrt.
 - **Dialoge und Downloads in Inhalten erlaubt:** Werkzeuge drucken, fragen nach und exportieren Dateien. Inhalte stellen nur Verwaltende ein.
 - **Zwischenablage:** Eingebettete Inhalte dürfen nach einem Klick hineinschreiben, aber nicht lesen.
@@ -50,7 +52,7 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 
 - **Der Server ruft eingetragene Adressen ab:** Das können nur Verwaltende auslösen. Wer eine Adresse einträgt, erfährt, ob der Server sie erreicht und ob ein Name intern vergeben ist. Interne Systeme mit **öffentlicher** Adresse kann die App nicht erkennen; dafür die Regel in der Firewall setzen, siehe [inbetriebnahme.md](inbetriebnahme.md).
 
-- **Inhalte füllen das Fenster unter der Portal-Adresse:** Ein Inhalt könnte so aussehen wie das Portal selbst. Auf dessen Daten kommt er auch dann nicht. Inhalte stellen nur Verwaltende ein.
+- **Inhalte füllen das Fenster unter der Portal-Adresse:** Ein Inhalt könnte so aussehen wie das Portal selbst. Direkt unter `/i/…` geöffnet, kann er bei einer gemeinsamen Adresse auch die Adresszeile auf eine Seite der App umschreiben. Auf dessen Daten kommt er auch dann nicht. Inhalte stellen nur Verwaltende ein.
 - **Namen von Links leiten weiter:** `/<Name>/` eines eingetragenen Links führt auf die fremde Seite. Ziele tragen nur Verwaltende ein.
 
 ## Stand je ASVS-Kapitel
@@ -61,7 +63,7 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 |---|---|---|
 | V1 Kodierung und Injection | erfüllt | Ausgabe nur als Text, Datenbank nur mit Parametern, kein HTML aus Nutzertexten in Portal und Verwaltung |
 | V2 Validierung und Geschäftslogik | erfüllt | alle Eingaben gegen feste Grenzen, auch bei gleichzeitigen Anfragen |
-| V3 Web-Frontend | erfüllt | CSP mit Nonce, Herkunft geprüft, Einbetten gesperrt, Inhalte in einer Sandbox auf eigener Adresse |
+| V3 Web-Frontend | erfüllt | CSP mit Nonce, Herkunft geprüft, Einbetten gesperrt, Inhalte in einer Sandbox, auf Wunsch auf eigener Adresse |
 | V4 API und Webdienste | erfüllt | Hostname und Methode geprüft, Adressen getrennt |
 | V5 Dateien | erfüllt | eigener ZIP-Leser mit Grenzen, Ablage unter Nummern, Auslieferung mit festem Typ |
 | V6 Authentifizierung | Aufgabe des Proxys | die App übernimmt nur einen eindeutigen Namen |
@@ -84,6 +86,19 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 - Ausgehend dem Container nur DNS und Port 443 ins Internet erlauben, eigene Netze sperren ([inbetriebnahme.md](inbetriebnahme.md), Schritt 1).
 - Sicherungen auf ein anderes Gerät legen und das Wiederherstellen einmal im Jahr üben.
 - Prüfung nach größeren Änderungen wiederholen.
+
+## Nachprüfung 0.10.0
+
+Berührt: Zuordnung der Anfragen zu den Bereichen, Schutz-Kopffelder, Einrichtung, Container. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz mit einer Adresse und eine mit drei, mit präparierten Inhalten im Browser, nur lokal. Keine Funde der Stufe hoch oder mittel. Kein Weg gefunden, auf dem ein Inhalt Portal oder Verwaltung liest oder ändert oder ohne Sandbox ausgeliefert wird.
+
+| # | Fund (vor der Veröffentlichung) | Schwere | Bezug | Stand |
+|---|---|---|---|---|
+| P1 | Ein direkt geöffneter Inhalt kann die Adresszeile auf eine Seite der App umschreiben und deren Aussehen nachahmen | niedrig | V3 | bewusst so, siehe oben |
+| P2 | Fehlerseiten zu kaputten Adressen unter `/i/` sind Seiten der App und tragen keine Sandbox; sie enthalten nichts Hochgeladenes | Info | V3 | bewusst so |
+
+Ohne Fund geprüft: rund 4900 Anfragen mit verschiedenen Methoden, Schreibweisen des Pfads, Teilabrufen und Zwischenspeicher; aus einem Inhalt heraus Cookies, Speicher, Worker, Anfragen, Formulare, neue Fenster, umgebende Seite; hochgeladene Dateien als Skript der App; Änderungen von fremder Herkunft; fehlender, doppelter und unlesbarer Anmeldename; falsche und doppelte Hostnamen; Trennung bei drei Adressen.
+
+Nicht geprüft: Firefox und Safari, echter Proxy samt Zwischenspeicher, HTTPS.
 
 ## Nachprüfung 0.9.0
 

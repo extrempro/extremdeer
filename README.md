@@ -2,17 +2,19 @@
 
 Portal für HTML-Handbücher, kleine HTML/JavaScript-Werkzeuge und Markdown-Dokus. Inhalte werden über eine Verwaltung hochgeladen, geordnet und heruntergeladen. Lesen dürfen alle im internen Netz, die Verwaltung liegt hinter einer Anmeldung am VPN-Proxy.
 
-Stand: Version 0.9.0 – Verwaltung, Liste, Lesen, Suche und Sicherung sind fertig (alle fünf Etappen), siehe [docs/spec.md](docs/spec.md).
+Stand: Version 0.10.0 – Verwaltung, Liste, Lesen, Suche und Sicherung sind fertig (alle fünf Etappen), siehe [docs/spec.md](docs/spec.md).
 
 ## Aufbau
 
-Ein Container, drei Adressen:
+Ein Container, eine Adresse:
 
 | Adresse (Beispiel) | Aufgabe |
 |---|---|
-| `portal.example.com` | Liste, Suche, Lesen |
-| `verwaltung.example.com` | Inhalte verwalten, nur mit Anmeldung am Proxy |
-| `inhalte.example.com` | hochgeladene Dateien, abgeschottet in einer Sandbox |
+| `portal.example.com/` | Liste, Suche, Lesen |
+| `portal.example.com/verwaltung` | Inhalte verwalten, nur mit Namen vom Proxy |
+| `portal.example.com/i/…` | hochgeladene Dateien, abgeschottet in einer Sandbox |
+
+Wer strenger trennen will, gibt Verwaltung und Inhalten eigene Hostnamen, siehe [docs/inbetriebnahme.md](docs/inbetriebnahme.md).
 
 Technik: SvelteKit 3, TypeScript, Node.js 26 mit eingebautem SQLite, Docker. Daten liegen in einem Volume.
 
@@ -29,9 +31,7 @@ docker compose up -d
 
 ```bash
 npm ci
-PORTAL_ORIGIN=http://portal.localhost:5173 \
-ADMIN_ORIGIN=http://verwaltung.localhost:5173 \
-CONTENT_ORIGIN=http://inhalte.localhost:5173 npm run dev
+PORTAL_ORIGIN=http://portal.localhost:5173 npm run dev
 ```
 
 | Befehl | Zweck |

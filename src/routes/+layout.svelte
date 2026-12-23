@@ -65,7 +65,7 @@
 					<Icon name="colours" /><span class="wide">Farben</span>
 				</button>
 				{#if data.isAdmin}<a class="other" href={data.portal} rel="external">Portal</a>
-				{:else}<a class="other" href={data.admin} rel="external">Verwaltung</a>{/if}
+				{:else}<a class="other" href="{data.admin}/verwaltung" rel="external">Verwaltung</a>{/if}
 			</div>
 		</header>
 		{#if colours}<SchemePicker saved={data.scheme} fun={!data.isAdmin} />{/if}

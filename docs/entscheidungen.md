@@ -2,6 +2,15 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.10.0 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| Eine Adresse für alles, drei bleiben möglich | Vorgabe: einfacher einzurichten und zu bedienen. Die Trennung übernehmen Route und Sandbox. Getrennte Hostnamen bleiben die stärkere Lösung, siehe [sicherheit.md](sicherheit.md). |
+| Leere `ADMIN_ORIGIN` und `CONTENT_ORIGIN` statt eines Schalters | Eine Angabe genügt, nichts kann sich widersprechen. Ist nur eine leer, startet die App nicht: Das ist eher ein Tippfehler als Absicht. |
+| Inhalte dürfen nur aus `/i/` laden, Seiten der App nur Skripte aus `/_app/` | `'self'` hieße bei einer gemeinsamen Adresse: alles. |
+| Kein Rückgriff vom Portal auf den Anmeldenamen | Die App liest ihn weiter nur in der Verwaltung, auch wenn er jetzt überall ankommt. |
+
 ## 0.9.0 – 23.12.2026
 
 | Entscheidung | Grund |

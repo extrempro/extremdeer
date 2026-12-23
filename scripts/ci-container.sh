@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rauchtest des Containers mit der echten docker-compose.yml (CI, Job „docker“):
 # Image bauen, starten, healthy; Port nur auf APP_BIND; kein root; Dateisystem
-# schreibgeschützt; drei Adressen getrennt; Version stimmt.
+# schreibgeschützt; drei Adressen getrennt, eine für alles; Version stimmt.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -57,6 +57,20 @@ for seite in "portal /logo.svg" "portal /neuigkeiten/" "verwaltung /health" "inh
 	kopf $seite | grep -qi '^x-content-type-options: nosniff' || fehler "Schutz-Kopffelder fehlen: $seite"
 done
 kopf inhalte /logo.svg | grep -qi '^content-security-policy: sandbox' || fehler "Inhalte-Adresse ohne Sandbox"
+
+# Eine Adresse für alles: Jede Antwort für Inhalte trägt die Sandbox, keine andere
+sed -i '/^ADMIN_ORIGIN=/d;/^CONTENT_ORIGIN=/d' "$ENV"
+dc up -d --wait --wait-timeout 120 app || fehler "Startet nicht mit einer Adresse"
+erwartet portal / 200
+erwartet portal /verwaltung 303
+erwartet portal /probe 200
+erwartet verwaltung /verwaltung 421
+for seite in /probe /probe/probe.js /i/fehlt/; do
+	kopf portal "$seite" | grep -qi '^content-security-policy: sandbox' || fehler "Ohne Sandbox: $seite"
+done
+for seite in / /verwaltung/pruefung /logo.svg; do
+	kopf portal "$seite" | grep -qi '^content-security-policy: sandbox' && fehler "Mit Sandbox: $seite"
+done
 
 # Daten überstehen einen neuen Container
 dc exec -T app sh -c 'test -w /data && test -f /data/extremdeer.db' || fehler "Datenablage fehlt"

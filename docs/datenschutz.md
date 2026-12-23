@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.9.0
+Stand: Version 0.10.0
 
 | Daten | Zweck | Wo | Wer sieht sie | Speicherdauer |
 |---|---|---|---|---|
