@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { placePath } from '#lib/address.ts';
-	import { readPlace, type Place } from '#lib/client/place.ts';
+	import { readPlace, throttled, type Place } from '#lib/client/place.ts';
 	import { scheme } from '#lib/client/scheme.svelte.ts';
 	import { SCHEME_KEY, type Scheme } from '#lib/schemes.ts';
 
@@ -56,30 +56,37 @@
 	/** Only a reload goes back to where one was scrolled; a link starts at its place */
 	let remembered: { at: string; y: number } | null = null;
 
+	/** Browsers limit how often an address may change, and content must not freeze the page */
+	const PAUSE = 200;
+	const moved = throttled((said: Place) => {
+		if (!frame) return;
+		if (start === null && !place.path) start = said.path;
+		const next = said.path === start ? { ...said, path: '' } : said;
+		if (anchor) {
+			const goal = { path: said.path, anchor };
+			anchor = '';
+			// Replaces, so that "back" does not stop here
+			frame.contentWindow?.location.replace(address(goal, scheme.now ?? data.scheme));
+			if (!remembered) return;
+		}
+		if (next.path !== place.path || next.anchor !== place.anchor) {
+			place = next;
+			onplace(next);
+		}
+		if (remembered?.at === base + next.path) tell({ type: 'scroll', y: remembered.y });
+		remembered = null;
+	}, PAUSE);
+	const scrolled = throttled((y: number) => {
+		sessionStorage.setItem(KEY, JSON.stringify({ at: base + place.path, y }));
+	}, PAUSE);
+
 	function receive(event: MessageEvent) {
 		if (!frame || event.source !== frame.contentWindow) return;
 		const message = event.data as { type?: unknown; place?: unknown; y?: unknown } | null;
 		if (message?.type === 'place') {
 			const said = readPlace(message.place, base, null);
-			if (!said) return;
-			if (start === null && !place.path) start = said.path;
-			const next = said.path === start ? { ...said, path: '' } : said;
-			if (anchor) {
-				const goal = { path: said.path, anchor };
-				anchor = '';
-				// Replaces, so that "back" does not stop here
-				frame.contentWindow?.location.replace(address(goal, scheme.now ?? data.scheme));
-				if (!remembered) return;
-			}
-			if (next.path !== place.path || next.anchor !== place.anchor) {
-				place = next;
-				onplace(next);
-			}
-			if (remembered?.at === base + next.path) tell({ type: 'scroll', y: remembered.y });
-			remembered = null;
-		} else if (message?.type === 'scroll' && typeof message.y === 'number') {
-			sessionStorage.setItem(KEY, JSON.stringify({ at: base + place.path, y: message.y }));
-		}
+			if (said) moved(said);
+		} else if (message?.type === 'scroll' && typeof message.y === 'number') scrolled(message.y);
 	}
 
 	onMount(() => {

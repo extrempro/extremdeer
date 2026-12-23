@@ -72,9 +72,12 @@ export const GET: RequestHandler<Address> = async ({ params, url, request }) => 
 	const size = file.size + Buffer.byteLength(end);
 	headers.set('Content-Length', String(range ? range.end - range.start + 1 : size));
 	if (range) headers.set('Content-Range', `bytes ${range.start}-${range.end}/${file.size}`);
-	const stream = file.size ? createReadStream(file.disk, range ?? {}) : null;
-	const body = stream && Readable.toWeb(end ? Readable.from(followedBy(stream, end)) : stream);
-	return new Response(body as ReadableStream | null, { status: range ? 206 : 200, headers });
+	const status = range ? 206 : 200;
+	if (!file.size || request.method === 'HEAD') return new Response(null, { status, headers });
+	const body = end
+		? Readable.from(followedBy(file.disk, end))
+		: createReadStream(file.disk, range ?? {});
+	return new Response(Readable.toWeb(body) as ReadableStream, { status, headers });
 };
 
 async function canReport({ disk, size }: StoredFile): Promise<boolean> {

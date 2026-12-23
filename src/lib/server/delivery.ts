@@ -10,9 +10,12 @@ export function forwardPage(target: string): Response {
 	);
 }
 
-/** A file with something added at its end */
-export async function* followedBy(file: Readable, end: string): AsyncGenerator<Uint8Array> {
-	for await (const part of file) yield part as Buffer;
+/**
+ * A file with something added at its end. It opens the file when somebody starts reading,
+ * not before: an answer nobody reads (HEAD, connection gone) would leave it open for good.
+ */
+export async function* followedBy(disk: string, end: string): AsyncGenerator<Uint8Array> {
+	for await (const part of createReadStream(disk)) yield part as Buffer;
 	yield Buffer.from(end);
 }
 

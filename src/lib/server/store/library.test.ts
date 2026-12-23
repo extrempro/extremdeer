@@ -545,7 +545,18 @@ describe('name in the address', () => {
 			lib.publish(token, '', { ...props('Neu'), slug: name }, { folder: null }, true, ME);
 		expect(() => publish('buch')).toThrow('hat schon „Buch“');
 		expect(lib.items()).toHaveLength(1);
-		expect(slug(publish('mein-buch'))).toBe('mein-buch');
+		const id = publish('mein-buch');
+		expect(slug(id)).toBe('mein-buch');
+		lib.publish(await stage(), '', { ...props('Neu'), slug: 'dein-buch' }, { item: id }, true, ME);
+		expect(lib.log(2).entries[1].text).toBe('„Neu“: Name in der Adresse jetzt „dein-buch“');
+	});
+
+	it('is never the key of something else, old links stay right', async () => {
+		const [a, b] = [await add('Eins'), await add('Zwei')];
+		const key = lib.item(a)!.key;
+		expect(() => save(b, 'Zwei', key)).toThrow(`hat schon „Eins“. Frei ist „${key}-2“`);
+		save(a, 'Eins', key);
+		expect(opens(key)).toBe('Eins');
 	});
 
 	it('opens only what is published; names nobody saw are free again', async () => {

@@ -464,10 +464,14 @@ export class Library {
 
 	// --- Addresses in the portal -------------------------------------------
 
+	/** Keys count as well: until 0.8.0 they stood in the address, those links must stay right */
 	private slugOwner(slug: string): { id: number; title: string } | null {
 		return (this.db
-			.prepare('SELECT i.id, i.title FROM slug s JOIN item i ON i.id = s.item_id WHERE s.slug = ?')
-			.get(slug) ?? null) as { id: number; title: string } | null;
+			.prepare(
+				`SELECT i.id, i.title FROM slug s JOIN item i ON i.id = s.item_id WHERE s.slug = :slug
+				UNION ALL SELECT id, title FROM item WHERE key = :slug`
+			)
+			.get({ slug }) ?? null) as { id: number; title: string } | null;
 	}
 
 	/** `wanted`, or with the first number that makes it free for this item */
@@ -721,7 +725,8 @@ export class Library {
 					now,
 					itemId
 				);
-			this.giveSlug(itemId, values.slug);
+			const named = this.giveSlug(itemId, values.slug);
+			if (named) this.note(actor, `„${values.title}“: Name in der Adresse jetzt „${named}“`);
 			for (const v of this.versions(itemId).slice(LIMITS.versions)) {
 				this.db.prepare('DELETE FROM version WHERE id = ?').run(v.id);
 				removed.push(v.token);

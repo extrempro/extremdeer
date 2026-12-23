@@ -22,5 +22,26 @@ export function readPlace(value: unknown, base: string, start: string | null): P
 	const url = new URL(value, root);
 	if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) return null;
 	const path = decode(url.pathname.slice(root.pathname.length));
+	// "%2F" has become a slash by now. Our own address must not climb out of the item
+	if (/^\/|\/\/|(^|\/)\.{1,2}(\/|$)/.test(path)) return null;
 	return { path: path === start ? '' : path, anchor: decode(url.hash.slice(1)) };
+}
+
+/** Passes on the first value at once and then only the latest one every `ms` milliseconds */
+export function throttled<T>(pass: (value: T) => void, ms: number): (value: T) => void {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let waiting: { value: T } | undefined;
+	const next = (value: T) => {
+		pass(value);
+		timer = setTimeout(() => {
+			timer = undefined;
+			const last = waiting;
+			waiting = undefined;
+			if (last) next(last.value);
+		}, ms);
+	};
+	return (value) => {
+		if (timer) waiting = { value };
+		else next(value);
+	};
 }

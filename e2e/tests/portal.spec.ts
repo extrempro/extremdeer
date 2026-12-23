@@ -359,6 +359,7 @@ test('Meldungen aus Inhalten führen nie aus dem eigenen Inhalt hinaus', async (
 		'//example.com/',
 		'https://example.com/',
 		'../../x',
+		'..%2Fneuigkeiten',
 		5,
 		null
 	];
@@ -372,4 +373,14 @@ test('Meldungen aus Inhalten führen nie aus dem eigenen Inhalt hinaus', async (
 	await page.waitForTimeout(500);
 	expect(page.url()).toBe(address);
 	expect(problems).toEqual([]);
+
+	// Many messages do not freeze the page
+	const flood = `<script>let n=0;setInterval(()=>{for(let i=0;i<200;i++)parent.postMessage({type:'place',place:location.pathname.split('/').slice(0,3).join('/')+'/'+(n++)},'*')},10)</script>`;
+	const busy = unique('Flut');
+	await publish(page, 'g.html', HTML('G', flood), busy);
+	await page.goto(`${portal}/${busy.toLowerCase().replace(' ', '-')}/`);
+	await page.waitForTimeout(1500);
+	const before = await page.evaluate(() => history.length);
+	await page.waitForTimeout(1000);
+	expect(await page.evaluate(() => history.length)).toBe(before);
 });

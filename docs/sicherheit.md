@@ -85,6 +85,22 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 - Sicherungen auf ein anderes Gerät legen und das Wiederherstellen einmal im Jahr üben.
 - Prüfung nach größeren Änderungen wiederholen.
 
+## Nachprüfung 0.9.0
+
+Berührt: Adressen und Weiterleitungen des Portals, Auslieferung der Inhalte, Datenbank, Formulare der Verwaltung, Paketdateien. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz und im Browser, nur lokal.
+
+| # | Fund (vor der Veröffentlichung) | Schwere | Bezug | Stand |
+|---|---|---|---|---|
+| P1 | HTML-Seiten, die jemand anfragt und nicht liest, ließen die Datei offen; nach genug Anfragen antwortete die App bis zum Neustart mit Fehlern | hoch | V15 | behoben vor 0.9.0, `delivery.test.ts` |
+| P2 | Ein Inhalt konnte in die Adresszeile eine andere Seite des Portals schreiben | niedrig | V3 | behoben vor 0.9.0, `place.test.ts`, `portal.spec.ts` |
+| P3 | Die Kennung eines Eintrags ließ sich als Name eintragen; alte Links liefen im Kreis oder führten zum falschen Eintrag | niedrig | V2 | behoben vor 0.9.0, `library.test.ts` |
+| P4 | Ein neuer Name beim Hochladen einer Fassung fehlte im Protokoll | niedrig | V16 | behoben vor 0.9.0, `library.test.ts` |
+| P5 | Ein Inhalt konnte mit vielen Meldungen seinen eigenen Tab einfrieren | niedrig | V15 | behoben vor 0.9.0: höchstens fünf je Sekunde, `place.test.ts` |
+
+Ohne Fund geprüft: Entwürfe und Unbekanntes geben dieselbe Antwort; Weiterleitungen nach außen und eingeschleuste Zeilenumbrüche; Dateinamen, Personen und Vorschau-Kennungen in den Daten der Seite; Trennung der drei Adressen; neues Feld ohne Anmeldung, von fremder Seite und mit HTML oder Steuerzeichen; Ausbruch aus dem Rahmen, Cookies, Speicher, neue Fenster; Länge, Zwischenspeicher und Teilabrufe der Auslieferung; viele gleiche Titel.
+
+Nicht geprüft: Zurückgezogenes und Papierkorb über Namen am laufenden System (nur Tests und Code), Firefox und Safari, echte Handys, echter Proxy.
+
 ## Nachprüfung 0.8.0
 
 Berührt: neuer Abruf fremder Seiten durch den Server, Auslesen von Titel und Beschreibung, Upload-Prüfung, Formulare der Verwaltung, Paketdateien. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz, im Browser und gegen einen eigenen Testserver, nur lokal.
