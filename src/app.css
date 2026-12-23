@@ -479,7 +479,7 @@ input.short {
 	--columns: minmax(0, 40ch) minmax(0, 1fr) 10ch 11ch var(--target);
 	display: grid;
 	grid-template-columns: var(--columns);
-	align-items: center;
+	align-items: start;
 	column-gap: var(--gap-4);
 	min-height: var(--target);
 }
@@ -492,10 +492,15 @@ input.short {
 	background: var(--raise);
 }
 
+/* Same padding everywhere, so all columns share the first line */
+.list li > span,
 .list a {
-	display: inline-flex;
-	align-items: center;
-	min-height: var(--target);
+	display: block;
+	padding: var(--gap-2) 0;
+}
+
+.list div a {
+	display: inline-block;
 }
 
 .list .title {
@@ -513,7 +518,7 @@ input.short {
 }
 
 .list .open {
-	justify-content: center;
+	text-align: center;
 	color: var(--mut);
 	text-decoration: none;
 }
@@ -953,14 +958,15 @@ dialog .buttons {
 	.list li {
 		--columns: minmax(0, 1fr) var(--target);
 		column-gap: 0;
-		padding: var(--gap-1) 0;
+		padding: 0 0 var(--gap-2);
 		border-bottom: 1px solid var(--line);
 	}
 
 	/* Description and kind below the title, whatever comes before it */
-	.list .about,
-	.list .kind {
+	.list li > .about,
+	.list li > .kind {
 		grid-column: -3 / -1;
+		padding: 0;
 	}
 
 	.list .open {
@@ -968,8 +974,8 @@ dialog .buttons {
 		grid-column: -2;
 	}
 
-	.list .day,
-	.list .about:empty {
+	.list li > .day,
+	.list li > .about:empty {
 		display: none;
 	}
 
