@@ -2,7 +2,7 @@
 
 Ziel: OWASP ASVS 5.0 Level 2. Schutzbedarf: **normal** (keine Zugangsdaten zu anderen Systemen, nicht aus dem Internet erreichbar, kaum Personendaten). Das gilt nur, solange keine vertraulichen Unterlagen eingestellt werden: Jeder im internen Netz kann alles lesen.
 
-Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
+Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.5.0, siehe „Stand je ASVS-Kapitel“. Sie ersetzt keinen externen Penetrationstest.
 
 ## Grundlagen
 
@@ -22,6 +22,9 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 | Markdown | wird nur auf der Inhalte-Adresse und in der Sandbox als HTML ausgeliefert, höchstens 256 KB je Datei, begrenzte Verschachtelung | `markdown.test.ts`, `portal.spec.ts` |
 | Änderungen | Anmeldename, Herkunft und Größe werden zentral geprüft, jede Änderung steht im Protokoll | `hooks.server.ts`, `verwaltung.spec.ts` |
 | Container | nicht root, schreibgeschützt, ohne Rechte, ohne npm, Speicher- und CPU-Grenze | `scripts/ci-container.sh` |
+| Sicherung | AES-256-GCM, Schlüssel mit scrypt (N = 2^17), je Datei neues Salz; Einspielen erst nach vollständiger Prüfung; eigener Dienst ohne Netz | `backup.test.ts`, `scripts/ci-container.sh` |
+| Überlastung | Suche in eigenem Thread mit Zeitlimit und Warteschlange; Grenzen für Uploads, Markdown und Textauszug | `search-pool.test.ts`, `library.test.ts`, `markdown.test.ts` |
+| Protokoll | Änderungen in der Verwaltung mit Namen; abgelehnte Zugriffe im Container-Log ohne Namen, begrenzt je Minute | `refusals.test.ts`, `library.test.ts` |
 | Lieferkette | Pakete mindestens 7 Tage alt, Actions per Commit, Basis-Image per Digest, Trivy vor dem Veröffentlichen, veröffentlicht wird genau das geprüfte Image, SBOM, Herkunftsnachweis | `.github/workflows` |
 
 ## Voraussetzungen im Betrieb
@@ -41,6 +44,48 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 - **Workflows im Pull Request:** GitHub führt die Fassung aus dem Pull Request aus. Änderungen unter `.github/` beim Merge selbst ansehen.
 - **Werkzeuge der CI:** Semgrep ist auf eine Version festgelegt, seine Unterpakete nicht. Der Job hat nur Leserechte.
 
+## Stand je ASVS-Kapitel
+
+Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
+
+| Kapitel | Stand | Umsetzung |
+|---|---|---|
+| V1 Kodierung und Injection | erfüllt | Ausgabe nur als Text, Datenbank nur mit Parametern, kein HTML aus Nutzertexten in Portal und Verwaltung |
+| V2 Validierung und Geschäftslogik | erfüllt | alle Eingaben gegen feste Grenzen, auch bei gleichzeitigen Anfragen |
+| V3 Web-Frontend | erfüllt | CSP mit Nonce, Herkunft geprüft, Einbetten gesperrt, Inhalte in einer Sandbox auf eigener Adresse |
+| V4 API und Webdienste | erfüllt | Hostname und Methode geprüft, Adressen getrennt |
+| V5 Dateien | erfüllt | eigener ZIP-Leser mit Grenzen, Ablage unter Nummern, Auslieferung mit festem Typ |
+| V6 Authentifizierung | Aufgabe des Proxys | die App übernimmt nur einen eindeutigen Namen |
+| V7 Sitzungen | Aufgabe des Proxys | die App hat keine eigenen |
+| V8 Autorisierung | erfüllt | Prüfung zentral auf dem Server; alle Verwaltenden haben gewollt gleiche Rechte |
+| V9 Eigenständige Tokens | nicht zutreffend | |
+| V10 OAuth und OIDC | Aufgabe des Proxys | |
+| V11 Kryptografie | erfüllt | nur für die Sicherung, nur Verfahren aus Node.js |
+| V12 Sichere Kommunikation | teilweise | HSTS gesetzt; TLS liegt beim Proxy und ist dort zu prüfen |
+| V13 Konfiguration | erfüllt | Container gehärtet, keine Geheimnisse im Image; Passwort der Sicherung auch als Docker-Secret |
+| V14 Datenschutz | erfüllt | [datenschutz.md](datenschutz.md), Verwaltung wird nicht zwischengespeichert |
+| V15 Sicheres Programmieren und Architektur | erfüllt | Pakete festgeschrieben und geprüft, Störfälle der Sicherung getestet |
+| V16 Protokoll und Fehlerbehandlung | teilweise | Ablehnungen bewusst ohne Namen; keine Weitergabe an ein zentrales Log, das macht der Betrieb |
+| V17 WebRTC | nicht zutreffend | in Inhalten gesperrt |
+
+## Offene Punkte für den Betrieb
+
+- Gegenprobe zum Anmeldenamen am echten Proxy nach jeder Änderung dort wiederholen ([inbetriebnahme.md](inbetriebnahme.md), Schritt 3).
+- Der Port der App darf nur für den Proxy erreichbar sein.
+- Sicherungen auf ein anderes Gerät legen und das Wiederherstellen einmal im Jahr üben.
+- Prüfung nach größeren Änderungen wiederholen.
+
+## Nachprüfung 0.5.0
+
+Berührt: Sicherung (neu), Suche, Hooks, Server, Container, Compose, Paketdateien. Geprüft am 23.12.2026 von einem unabhängigen Prüfer: Angriffe auf den Sicherungsdienst und Vollprüfung nach ASVS 5.0 Level 2, nur lokal. Behebbare Funde sind behoben und mit Tests abgesichert; ihre Beschreibung folgt nach dem Ausrollen.
+
+Ohne Fund geprüft: Format und Schlüssel der Sicherung, veränderte und präparierte Sicherungsdateien, Dateirechte, Geheimnisse in Logs, Trennung der Adressen, Einschleusen von HTML und SQL, präparierte Uploads, Ausbruch aus der Sandbox, langsame Verbindungen, Workflows und Dockerfile.
+
+Nicht geprüft: echter Proxy und TLS, echter Stromausfall, Netzlaufwerk als Ziel, Firefox und Safari.
+
+- **Große Markdown-Uploads** können die App für bis zu drei Sekunden ausbremsen. Das können nur Verwaltende auslösen.
+- **Eigene Seiten in Browsern ohne `Connection-Allowlist`:** Ein Skript in einem Inhalt kann die Seite dort auf eine fremde Adresse umleiten und mitgeben, was in dieser Seite eingegeben wurde.
+
 ## Nachprüfung 0.4.0
 
 Berührt: Suche, Auslesen der Inhalte, Leseseite, Datenbank, Paketdateien. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz und im Browser, nur lokal. Behebbare Funde sind behoben und mit Tests abgesichert; ihre Beschreibung folgt nach dem Ausrollen.
@@ -49,7 +94,6 @@ Ohne Fund geprüft: SQL-Injection über die Suche; HTML in Suchwörtern, Textste
 
 Nicht geprüft: Verhalten hinter dem echten Proxy, HTTPS, automatisches Löschen im Zeitsprung, Dauerlast.
 
-- **Suche ohne Begrenzung je Person:** Wer das Portal erreicht, kann beliebig oft suchen. Eine Suche dauert bei 20 MB Text unter 0,2 Sekunden.
 
 ## Nachprüfung 0.3.0
 

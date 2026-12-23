@@ -270,6 +270,12 @@ describe('portal', () => {
 	});
 });
 
+it('counts uploads that are still on their way', async () => {
+	const many = await Promise.allSettled(Array.from({ length: 45 }, () => stage()));
+	expect(many.filter((r) => r.status === 'fulfilled')).toHaveLength(30);
+	expect(readdirSync(join(dir, 'inhalte'))).toHaveLength(30);
+});
+
 describe('search', () => {
 	const put = async (title: string, page: string, live = true, name = 'a.html') =>
 		lib.publish(await stage(page, name), '', props(title), { folder: null }, live, ME);

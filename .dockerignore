@@ -17,3 +17,6 @@ secrets
 
 notfall
 data
+# Tests gehören nicht ins Image
+**/*.test.ts
+**/test-zip.ts

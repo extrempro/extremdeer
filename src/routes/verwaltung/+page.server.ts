@@ -1,12 +1,13 @@
 import type { Actions, PageServerLoad } from './$types';
 import { attempt, ids, optionalId } from '#lib/server/action.ts';
-import { library, origins } from '#lib/server/config.ts';
+import { backupState, library, origins } from '#lib/server/config.ts';
 import { LIMITS } from '#lib/server/store/limits.ts';
 
 export const load: PageServerLoad = () => ({
 	folders: library().folders(),
 	items: library().items(),
 	content: origins().content,
+	backup: backupState(),
 	trashDays: LIMITS.trashDays
 });
 

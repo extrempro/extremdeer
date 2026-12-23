@@ -1,8 +1,8 @@
 import type { PageServerLoad } from './$types';
-import { identityHeader, origins } from '#lib/server/config.ts';
+import { backupState, identityHeader, origins } from '#lib/server/config.ts';
 import { describeHeaders } from '#lib/server/identity.ts';
 
-/** Check page of stage 1: what arrives from the proxy, and is uploaded content isolated? */
+/** Check page: what arrives from the proxy, is uploaded content isolated, are there backups? */
 export const load: PageServerLoad = ({ request, locals, getClientAddress }) => {
 	const headers = describeHeaders(request.headers, identityHeader());
 	return {
@@ -12,6 +12,7 @@ export const load: PageServerLoad = ({ request, locals, getClientAddress }) => {
 		shown: headers.filter((h) => h.kind !== 'other'),
 		others: headers.filter((h) => h.kind === 'other').map((h) => h.name),
 		address: getClientAddress(),
+		backup: locals.identity?.name ? backupState() : null,
 		probe: `${origins().content}/probe`
 	};
 };

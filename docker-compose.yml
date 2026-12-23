@@ -36,5 +36,43 @@ services:
         max-size: 10m
         max-file: '3'
 
+  # Täglich verschlüsselt sichern und jede Sicherung vollständig zurücklesen.
+  # Ohne BACKUP_PASSWORT läuft der Dienst leer und die Verwaltung zeigt eine Warnung.
+  sicherung:
+    image: ghcr.io/extrempro/extremdeer:${EXTREMDEER_VERSION:?EXTREMDEER_VERSION fehlt in .env}
+    command: ['node', 'backup.ts']
+    restart: unless-stopped
+    environment:
+      BACKUP_PASSWORT: ${BACKUP_PASSWORT:-}
+      BACKUP_UHRZEIT: ${BACKUP_UHRZEIT:-03:15}
+      NODE_OPTIONS: --max-old-space-size=128
+    network_mode: none
+    healthcheck:
+      test: ['CMD', 'node', 'backup.ts', 'gesund']
+      interval: 10m
+      timeout: 20s
+      start_period: 10m
+      retries: 2
+    mem_limit: 384m
+    cpus: 1
+    pids_limit: 100
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - daten:/data
+      # Volume oder Ordner auf dem Host, am besten auf einem anderen Gerät
+      - ${BACKUP_ORDNER:-sicherung}:/sicherung
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
 volumes:
   daten:
+  sicherung:

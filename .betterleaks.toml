@@ -9,3 +9,8 @@ useDefault = true
 description = "Erfundenes Geheimnis im Test der Prüfseite"
 regexTarget = "secret"
 regexes = ['''^geheim-123$''']
+
+[[allowlists]]
+description = "Erfundenes Passwort im Test der Sicherung"
+regexTarget = "secret"
+regexes = ['''^ein langes Testpasswort$''']

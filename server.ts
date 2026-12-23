@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { baseHeaders, PROTOCOL_HEADER } from './src/lib/server/headers.ts';
+import { noteRefusal } from './src/lib/server/refusals.ts';
 import { LIMITS } from './src/lib/server/store/limits.ts';
 import { HEALTH_ROUTE, readOrigins, siteForHost, singleHost } from './src/lib/server/sites.ts';
 
@@ -24,10 +25,15 @@ const server = createServer((req, res) => {
 	for (const [name, value] of Object.entries(baseHeaders(origins, site)))
 		res.setHeader(name, value);
 	if (!site && req.url !== HEALTH_ROUTE) {
+		noteRefusal('unbekannter Hostname', null);
 		res.writeHead(421, { 'Content-Type': 'text/plain; charset=utf-8' });
 		res.end('Diese Adresse gehört nicht zu dieser Anwendung.');
 		return;
 	}
+	// Noted here because SvelteKit turns down foreign forms before our hooks run
+	const changes = !['GET', 'HEAD'].includes(req.method ?? '');
+	if (site === 'admin' && changes && req.headers.origin !== origins.admin)
+		noteRefusal('Änderung von einer fremden Seite', null);
 	req.headers[PROTOCOL_HEADER] = site ? new URL(origins[site]).protocol.slice(0, -1) : 'https';
 	handler(req, res);
 });

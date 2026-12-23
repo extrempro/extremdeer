@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -95,8 +95,17 @@ const MIGRATIONS = [
 	`
 ];
 
+/** Newest version of the database this app knows */
+export const SCHEMA = MIGRATIONS.length;
+
 export function openDatabase(dataDir: string): DatabaseSync {
 	mkdirSync(join(dataDir, 'inhalte'), { recursive: true });
+	// Starting empty here would throw away all files as left over
+	if (!existsSync(join(dataDir, 'extremdeer.db')) && readdirSync(join(dataDir, 'inhalte')).length) {
+		throw new Error(
+			'Die Datenbank fehlt, aber es gibt hochgeladene Dateien. Spiele eine Sicherung ein (docs/inbetriebnahme.md).'
+		);
+	}
 	const db = new DatabaseSync(join(dataDir, 'extremdeer.db'));
 	db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
 	const { user_version: done } = db.prepare('PRAGMA user_version').get() as {
