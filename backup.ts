@@ -1,0 +1,118 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { list, readStatus, restore, run, verify } from './src/lib/server/backup/backup.ts';
+import { MIN_PASSWORD } from './src/lib/server/backup/crypt.ts';
+
+/**
+ * Backup service (docker-compose.yml, service "sicherung"):
+ *   node backup.ts                    waits and makes a backup every day
+ *   node backup.ts jetzt              one now
+ *   node backup.ts liste              which ones are there
+ *   node backup.ts pruefen [Datei]    reads one completely, without changing anything
+ *   node backup.ts zurueck <Datei>    puts it in place, the app must be stopped
+ *   node backup.ts gesund             for the health check
+ */
+const dataDir = process.env.DATA_DIR || '/data';
+const backupDir = process.env.BACKUP_DIR || '/sicherung';
+const [command = 'dienst', file] = process.argv.slice(2);
+
+function fail(text: string): never {
+	console.error(text);
+	process.exit(1);
+}
+function password(): string {
+	const path = process.env.BACKUP_PASSWORT_DATEI;
+	const value = path ? readFileSync(path, 'utf8').trim() : (process.env.BACKUP_PASSWORT ?? '');
+	if (!value)
+		fail('BACKUP_PASSWORT fehlt. Ohne Passwort wird nicht gesichert (docs/inbetriebnahme.md).');
+	if (value.length < MIN_PASSWORD)
+		fail(`BACKUP_PASSWORT braucht mindestens ${MIN_PASSWORD} Zeichen.`);
+	return value;
+}
+function chosen(): string {
+	const name = file ? basename(file) : list(backupDir)[0];
+	if (!name) fail('Es gibt noch keine Sicherung.');
+	const path = join(backupDir, name);
+	if (!existsSync(path)) fail(`${name} gibt es nicht. Vorhanden:\n${list(backupDir).join('\n')}`);
+	return path;
+}
+/** Minutes until the next hh:mm, German time */
+function minutesUntil(time: string): number {
+	const [, hour, minute] =
+		/^([01]\d|2[0-3]):([0-5]\d)$/.exec(time) ?? fail('BACKUP_UHRZEIT braucht die Form 03:15.');
+	const now = new Intl.DateTimeFormat('de-DE', {
+		timeZone: 'Europe/Berlin',
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23'
+	})
+		.format(new Date())
+		.split(':')
+		.map(Number);
+	return (Number(hour) * 60 + Number(minute) - now[0] * 60 - now[1] + 24 * 60) % (24 * 60);
+}
+async function once(): Promise<boolean> {
+	const { ok, message, last } = await run(dataDir, backupDir, password());
+	const text = `${new Date().toISOString()} ${ok ? 'Sicherung' : 'SICHERUNG FEHLGESCHLAGEN'}: ${message}`;
+	if (ok) console.log(`${text}, ${last!.name}, ${last!.files} Dateien, ${last!.size} Byte`);
+	else console.error(text);
+	return ok;
+}
+
+process.once('SIGTERM', () => process.exit(0));
+process.once('SIGINT', () => process.exit(0));
+
+switch (command) {
+	case 'dienst': {
+		password();
+		const time = process.env.BACKUP_UHRZEIT || '03:15';
+		minutesUntil(time);
+		console.log(`Sicherung täglich um ${time} Uhr`);
+		// The app creates the database at its first start
+		while (!existsSync(join(dataDir, 'extremdeer.db'))) await sleep(2000);
+		// Nothing yet, or more than a day ago: do not wait for the night
+		const last = readStatus(dataDir)?.last?.at;
+		if (!last || Date.now() - Date.parse(last) > 25 * 60 * 60 * 1000) await once();
+		for (;;) {
+			// Short naps, so that changing clocks do not matter
+			if (minutesUntil(time) === 0) {
+				await once();
+				await sleep(61_000);
+			}
+			await sleep(20_000);
+		}
+	}
+	case 'jetzt':
+		process.exit((await once()) ? 0 : 1);
+	case 'liste':
+		console.log(list(backupDir).join('\n') || 'Es gibt noch keine Sicherung.');
+		break;
+	case 'pruefen': {
+		const path = chosen();
+		const { files } = await verify(path, password(), dataDir).catch((e: Error) => fail(e.message));
+		console.log(`${basename(path)} ist vollständig: ${files} Dateien und die Datenbank.`);
+		break;
+	}
+	case 'zurueck': {
+		if (!file) fail(`Welche? node backup.ts zurueck <Datei>\n${list(backupDir).join('\n')}`);
+		const path = chosen();
+		const { files, old } = await restore(dataDir, path, password()).catch((e: Error) =>
+			fail(e.message)
+		);
+		console.log(`${basename(path)} ist eingespielt: ${files} Dateien und die Datenbank.`);
+		if (old)
+			console.log(
+				`Der Stand von vorher liegt im Volume unter ${old}. Lösche ihn, wenn alles stimmt.`
+			);
+		console.log('Jetzt die App starten: docker compose start app');
+		break;
+	}
+	case 'gesund': {
+		const status = readStatus(dataDir);
+		const fresh = status?.last && Date.now() - Date.parse(status.last.at) < 26 * 60 * 60 * 1000;
+		process.exit(status?.ok && fresh ? 0 : 1);
+	}
+	default:
+		fail(`Unbekannt: ${command}. Möglich: jetzt, liste, pruefen, zurueck.`);
+}
