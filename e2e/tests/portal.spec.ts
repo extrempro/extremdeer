@@ -260,6 +260,9 @@ test('Saubere Adressen: alte Links, alte Namen, eigener Name', async ({ page }) 
 	const field = desk.getByLabel('Name in der Adresse');
 	await expect(field).toHaveValue(name);
 	const save = desk.getByRole('button', { name: 'Eigenschaften speichern' });
+	// Zweimal derselbe Titel ist kein Fehler, solange niemand den Namen selbst wählt
+	await publish(page, 'z.html', HTML('Zwei', 'Zwei'), title);
+	expect((await page.goto(`${portal}/${name}-2/`))?.status()).toBe(200);
 	await field.fill(taken);
 	await save.click();
 	await expect(desk.getByRole('alert').filter({ hasText: /\S/ })).toContainText('hat schon');
