@@ -2,10 +2,11 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { act } from '#lib/client/act.ts';
-	import { say } from '#lib/client/toast.svelte.ts';
+	import { copy } from '#lib/client/copy.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import LeaveGuard from '#lib/components/LeaveGuard.svelte';
 	import PropertyFields, { type Values } from '#lib/components/PropertyFields.svelte';
+	import { publicAddress } from '#lib/address.ts';
 	import { formatMoment, formatSize } from '#lib/format.ts';
 	import { pathTo } from '#lib/tree.ts';
 
@@ -20,7 +21,7 @@
 	});
 	let values = $state((() => ({ ...saved }))());
 	const dirty = $derived(JSON.stringify(values) !== JSON.stringify(saved));
-	const address = $derived(`${data.content}/i/${item.key}/`);
+	const address = $derived(publicAddress(data, item));
 	let busy = $state(false);
 	let remove = $state(false);
 	let left = $state(false);
@@ -32,14 +33,6 @@
 		busy = true;
 		if (await act('?/save', { ...values })) values = { ...saved };
 		busy = false;
-	}
-	async function copy() {
-		try {
-			await navigator.clipboard.writeText(address);
-			say('Link kopiert.');
-		} catch {
-			say('Der Browser erlaubt das Kopieren nicht.', true);
-		}
 	}
 	const explorer = resolve('/verwaltung');
 	async function trash() {
@@ -84,7 +77,9 @@
 		<a class="btn" href="{resolve('/verwaltung/hochladen')}?inhalt={item.id}">
 			Neue Fassung hochladen
 		</a>
-		{#if item.live}<button class="btn" onclick={copy}>Link kopieren</button>{/if}
+		{#if item.live}<button class="btn" onclick={() => copy(address, 'Link kopiert.')}>
+				Link kopieren
+			</button>{/if}
 		<button
 			class="btn"
 			onclick={() => act(`${explorer}?/live`, { item: item.id, live: !item.live })}

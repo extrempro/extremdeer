@@ -1,14 +1,22 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { identityHeader, library, origins } from '#lib/server/config.ts';
+import { identityHeader, library, origins, storageProblem } from '#lib/server/config.ts';
 import { APP_HEADERS, contentHeaders } from '#lib/server/headers.ts';
 import { headerValues, readIdentity } from '#lib/server/identity.ts';
 import { LIMITS } from '#lib/server/store/limits.ts';
+import { DEFAULT_SCHEME, SCHEME_KEY, SCHEMES, toScheme } from '#lib/schemes.ts';
 import { HEALTH_ROUTE, siteForHost, siteForRoute } from '#lib/server/sites.ts';
 
 /** Stop right away when the addresses are missing or wrong. */
 export const init: ServerInit = () => {
 	origins();
-	library();
+	try {
+		library();
+	} catch (error) {
+		const problem = storageProblem(error);
+		if (!problem) throw error;
+		console.error(problem);
+		process.exit(1);
+	}
 };
 
 /** Works without a name, because it explains why the name is missing */
@@ -40,6 +48,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const routeId = event.route.id;
 	event.locals.site = null;
 	event.locals.identity = null;
+	event.locals.scheme = DEFAULT_SCHEME;
 
 	if (routeId === HEALTH_ROUTE) return resolve(event);
 
@@ -86,7 +95,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// Known route, wrong address: same answer as for a page that does not exist
 	if (routeId && siteForRoute(routeId) !== site) return plain(404, 'Nicht gefunden.');
 
-	const response = await resolve(event);
+	// Known to the server, so the page starts in the right colours
+	const scheme = toScheme(event.cookies.get(SCHEME_KEY));
+	event.locals.scheme = scheme;
+	const response = await resolve(event, {
+		transformPageChunk: ({ html }) =>
+			html
+				.replace('%schema%', scheme)
+				.replace('%schema.art%', SCHEMES[scheme].light ? 'light' : 'dark')
+				.replace('%schema.farbe%', SCHEMES[scheme].bg)
+	});
 	for (const [name, value] of Object.entries(APP_HEADERS)) response.headers.set(name, value);
 	const policy = response.headers.get('Content-Security-Policy');
 	if (policy) {

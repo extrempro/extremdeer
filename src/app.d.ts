@@ -1,5 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import type { Identity } from '#lib/server/identity.ts';
+import type { Scheme } from '#lib/schemes.ts';
 import type { Site } from '#lib/server/sites.ts';
 
 declare global {
@@ -16,6 +17,8 @@ declare global {
 			site: Site | null;
 			/** Who is managing, only set on the admin address */
 			identity: Identity | null;
+			/** Colours chosen in this browser */
+			scheme: Scheme;
 		}
 	}
 }

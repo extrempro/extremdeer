@@ -17,6 +17,8 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 | Hochladen | nur mit Anmeldename und von der eigenen Seite; Grenzen für Größe, Zahl und entpackte Menge; keine Verknüpfungen, keine Pfade nach außen; Prüfsumme je Datei | `zip.test.ts`, `library.test.ts`, `verwaltung.spec.ts` |
 | Ablage | Dateien liegen unter Nummern, Pfade aus dem ZIP erreichen nie das Dateisystem | `library.test.ts` |
 | Entwürfe und Papierkorb | unter der öffentlichen Kennung nicht erreichbar | `library.test.ts`, `verwaltung.spec.ts` |
+| Portal | gibt keine Namen, Dateinamen, Ordner und Vorschau-Kennungen heraus; Links aus Inhalten nur als Text; Original nur als Download | `library.test.ts`, `portal.spec.ts` |
+| Markdown | wird nur auf der Inhalte-Adresse und in der Sandbox als HTML ausgeliefert, höchstens 256 KB je Datei, begrenzte Verschachtelung | `markdown.test.ts`, `portal.spec.ts` |
 | Änderungen | Anmeldename, Herkunft und Größe werden zentral geprüft, jede Änderung steht im Protokoll | `hooks.server.ts`, `verwaltung.spec.ts` |
 | Container | nicht root, schreibgeschützt, ohne Rechte, ohne npm, Speicher- und CPU-Grenze | `scripts/ci-container.sh` |
 | Lieferkette | Pakete mindestens 7 Tage alt, Actions per Commit, Basis-Image per Digest, Trivy vor dem Veröffentlichen, veröffentlicht wird genau das geprüfte Image, SBOM, Herkunftsnachweis | `.github/workflows` |
@@ -33,12 +35,26 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 - **Wer die Kennung einer Vorschau hat, kann sie öffnen:** Das gilt für Entwürfe, zurückgezogene Inhalte und ältere Fassungen, nicht im Papierkorb. Die Inhalte-Adresse kennt keine Anmeldung. Die Kennungen haben 128 Bit und stehen nur in der Verwaltung.
 - **Browser ohne `Connection-Allowlist`** (Firefox und Safari, Stand Dezember 2026)**:** Dort bleiben Links, Weiterleitungen und WebRTC aus Inhalten heraus möglich. Inhalte erreichen auch dann weder Portal noch Verwaltung, Cookies oder Speicher. Wer das ausschließen will, begrenzt ausgehende Verbindungen im Netz. Die Prüfseite zeigt, ob der eigene Browser sperrt.
 - **Dialoge und Downloads in Inhalten erlaubt:** Werkzeuge drucken, fragen nach und exportieren Dateien. Inhalte stellen nur Verwaltende ein.
+- **Zwischenablage:** Eingebettete Inhalte dürfen nach einem Klick hineinschreiben, aber nicht lesen.
+- **HTML in Markdown erlaubt:** Es läuft in derselben Sandbox wie hochgeladenes HTML.
 - **Workflows im Pull Request:** GitHub führt die Fassung aus dem Pull Request aus. Änderungen unter `.github/` beim Merge selbst ansehen.
 - **Werkzeuge der CI:** Semgrep ist auf eine Version festgelegt, seine Unterpakete nicht. Der Job hat nur Leserechte.
 
+## Nachprüfung 0.3.0
+
+Berührt: Portal, Auslieferung der Inhalte, Upload, Datenbank, Paketdateien, Container-Test. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz und im Browser, nur lokal. Behebbare Funde sind behoben und mit Tests abgesichert; ihre Beschreibung folgt nach dem Ausrollen.
+
+Ohne Fund geprüft: HTML in Titeln, Linktexten, Linkadressen, Dateinamen, Cookie und Parameter; Ausbruch aus dem Rahmen (Cookies, Speicher, Navigation, Anfragen nach außen); Entwürfe, Zurückgezogenes und Papierkorb über alle neuen Seiten; Preisgabe von Namen, Dateinamen und Kennungen; Trennung der drei Adressen; Zwischenspeicher; Herkunft von `markdown-it` und Unterpaketen.
+
+Nicht geprüft: Verhalten hinter dem echten Proxy, HTTPS, Firefox und Safari, Dauerlast.
+
 ## Nachprüfung 0.2.0
 
-Berührt: Upload, ZIP-Leser, Auslieferung der Inhalte, Schreibzugriffe der Verwaltung, Datenbank, Container. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz, nur lokal. Behebbare Funde sind behoben und mit Tests abgesichert; ihre Beschreibung folgt nach dem Ausrollen.
+Berührt: Upload, ZIP-Leser, Auslieferung der Inhalte, Schreibzugriffe der Verwaltung, Datenbank, Container. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz, nur lokal. 
+
+| # | Fund (vor der Veröffentlichung) | Schwere | Stand |
+|---|---|---|---|
+| P1 | Das Kopffeld `ETag` enthielt die Kennung der Vorschau. Wer einen Inhalt gelesen hatte, konnte ihn auch nach dem Zurückziehen öffnen | mittel | behoben vor 0.2.0: nur noch ein Hashwert, `library.test.ts` |
 
 Ohne Fund geprüft: präparierte ZIP-Dateien (Pfadausbruch, Verknüpfungen, Bomben, falsche Größen und Prüfsummen, doppelte Namen), Reste nach abgebrochenen Uploads, Pfadtricks bei der Auslieferung, Trennung der drei Adressen, Schreibzugriffe von fremder Herkunft, Zugriff auf Uploads anderer, HTML in Titeln und Namen, SQL-Injection, gleichzeitige Änderungen.
 

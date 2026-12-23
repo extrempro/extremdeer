@@ -226,3 +226,46 @@ describe('readProperties', () => {
 			expect(readProperties(form({ emoji })).emoji).toBe(emoji);
 	});
 });
+
+describe('portal', () => {
+	it('gives away only what everybody may see', async () => {
+		const id = await add('A');
+		await add('Entwurf', null, false);
+		expect(lib.live().map((i) => Object.keys(i).sort())).toEqual([
+			['color', 'description', 'emoji', 'key', 'kind', 'title', 'updated']
+		]);
+		const { key } = lib.item(id)!;
+		const text = JSON.stringify(lib.liveItem(key));
+		expect(text).not.toContain(lib.item(id)!.token);
+		expect(text).not.toContain(ME);
+		expect(text).not.toContain('buch.html');
+		expect(lib.liveOriginal(key)!.fileName).toBe('buch.html');
+		lib.setLive([id], false, ME);
+		expect([lib.live(), lib.liveItem(key), lib.liveOriginal(key)]).toEqual([[], null, null]);
+		lib.setLive([id], true, ME);
+		lib.trash([id], [], ME);
+		expect([lib.live(), lib.liveItem(key), lib.liveOriginal(key)]).toEqual([[], null, null]);
+		// The preview address opens nothing in the portal
+		lib.restore([id], ME);
+		expect(lib.liveItem(lib.item(id)!.token)).toBeNull();
+	});
+
+	it('lists links out of HTML and Markdown, also for older versions', async () => {
+		const page = '<a href="https://example.com/a">Hilfe</a>';
+		const id = lib.publish(await stage(page), '', props('A'), { folder: null }, true, ME);
+		const { key, token } = lib.item(id)!;
+		const links = [{ url: 'https://example.com/a', label: 'Hilfe' }];
+		expect(lib.liveItem(key)).toMatchObject({ links, markdown: false });
+		lib.db.prepare('DELETE FROM extract WHERE token = ?').run(token);
+		expect(lib.liveItem(key)!.links).toEqual([]);
+		await lib.readMissing();
+		expect(lib.liveItem(key)!.links).toEqual(links);
+
+		const note = await stage('[Hilfe](https://example.com/a)', 'a.md');
+		const doc = lib.publish(note, '', props('B'), { folder: null }, true, ME);
+		expect(lib.liveItem(lib.item(doc)!.key)).toMatchObject({ links, markdown: true });
+		lib.trash([id, doc], [], ME);
+		lib.purge([id, doc], ME);
+		expect(lib.db.prepare('SELECT count(*) AS n FROM extract').get()).toEqual({ n: 0 });
+	});
+});

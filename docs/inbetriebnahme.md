@@ -59,8 +59,7 @@ Der Name des Volumes hängt vom Projektnamen ab (`docker volume ls`). Wer statt 
 
 Vor einem Update sichern. Eine ältere Version startet nicht mit einer neueren Datenbank.
 
-
-`EXTREMDEER_VERSION` auf die neue Version setzen und `docker compose up -d` (oder Git-Sync). Unten rechts auf der Seite steht, welche Version läuft. Zurück geht es genauso.
+`EXTREMDEER_VERSION` auf die neue Version setzen und `docker compose up -d` (oder Git-Sync). Unten rechts auf der Seite steht, welche Version läuft. Zurück geht es genauso, solange sich die Datenbank nicht geändert hat. **0.3.0 ändert sie:** Zurück auf 0.2.0 geht es nur mit der Sicherung von vorher.
 
 Statt einer Nummer geht auch `EXTREMDEER_VERSION=latest`, dann mit `docker compose pull && docker compose up -d`. Empfohlen ist die feste Nummer: Mit `latest` kann ein Update unbemerkt vor der Sicherung kommen.
 
@@ -77,4 +76,5 @@ gh attestation verify oci://ghcr.io/extrempro/extremdeer:<Version> --owner extre
 | „Diese Adresse gehört nicht zu dieser Anwendung.“ (421) | Proxy gibt den Hostnamen nicht weiter, oder die Adresse in `.env` stimmt nicht |
 | Beispielseite bleibt leer | Inhalte-Adresse nicht erreichbar, oder davor hängt eine Anmeldung |
 | Hochladen bricht ab | Der Proxy begrenzt die Größe oder Dauer einer Anfrage. Er muss 100 MB durchlassen |
-| Container startet immer wieder neu | Adresse fehlt oder ist doppelt, oder das Volume ist nicht beschreibbar, siehe Logs |
+| Container startet immer wieder neu | Adresse fehlt oder ist doppelt, siehe Logs |
+| „Die Datenablage … ist nicht beschreibbar“ im Log | Das Volume `daten:/data` fehlt in der `docker-compose.yml`, ist schreibgeschützt eingebunden oder gehört nicht dem Benutzer 1000 |

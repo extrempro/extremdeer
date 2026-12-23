@@ -1,6 +1,6 @@
 # Barrierefreiheit
 
-Ziel: WCAG 2.2 AA. Stand: Version 0.2.0
+Ziel: WCAG 2.2 AA. Stand: Version 0.3.0
 
 | Thema | Stand |
 |---|---|
@@ -12,6 +12,11 @@ Ziel: WCAG 2.2 AA. Stand: Version 0.2.0
 | Ziehen mit der Maus | nur Zusatz, alles geht auch mit Knöpfen und Tastatur |
 | Meldungen | werden angesagt, Fehler bleiben stehen |
 | Bewegung | Logo läuft höchstens fünf Sekunden, bei „Bewegung reduzieren“ gar nicht |
+| Farbschemas | alle acht mit mindestens 4,5:1 für Text und Titelfarben, 3:1 für Ränder; per Test und axe geprüft |
+| Eingebettete Inhalte | Rahmen trägt den Titel des Inhalts, jeder Inhalt lässt sich auch als eigene Seite öffnen |
+| Neuer Tab | wird angesagt, sichtbar am Pfeil |
 | Zustände | immer mit Text, nie nur Farbe |
+
+Für hochgeladene Inhalte ist verantwortlich, wer sie einstellt; die App prüft ihre Barrierefreiheit nicht.
 
 Nicht geprüft: Screenreader, echte Handys.

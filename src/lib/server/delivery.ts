@@ -1,3 +1,6 @@
+import { createReadStream } from 'node:fs';
+import { Readable } from 'node:stream';
+
 /** Sends the browser on without an HTTP redirect. `target` must already be URL-encoded. */
 export function forwardPage(target: string): Response {
 	const safe = target.replace(/[&"<>';]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
@@ -24,3 +27,13 @@ export function attachment(fileName: string): string {
 	const plain = fileName.replace(/[^\w. -]/g, '_');
 	return `attachment; filename="${plain}"; filename*=UTF-8''${encodeURIComponent(fileName).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`;
 }
+
+/** An uploaded file for saving, never for display: the browser must not run it on our address. */
+export const originalFile = (file: { disk: string; fileName: string; size: number }): Response =>
+	new Response(Readable.toWeb(createReadStream(file.disk)) as ReadableStream, {
+		headers: {
+			'Content-Type': 'application/octet-stream',
+			'Content-Length': String(file.size),
+			'Content-Disposition': attachment(file.fileName)
+		}
+	});

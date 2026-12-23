@@ -8,6 +8,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { openDatabase, transaction } from './db.ts';
 import { inspect, type Kind, type Report } from './inspect.ts';
 import { LIMITS } from './limits.ts';
+import type { Link } from './links.ts';
 import { Problem } from './problem.ts';
 import { cleanEmoji, cleanText } from './text.ts';
 import { extension, typeOf } from './types.ts';
@@ -50,6 +51,11 @@ export type Properties = {
 	emoji: string;
 	color: number;
 };
+/** What everybody may see. No names, file names, folders or preview addresses in here. */
+export type LiveItem = Pick<
+	Item,
+	'key' | 'title' | 'description' | 'kind' | 'emoji' | 'color' | 'updated'
+>;
 export type StoredFile = { disk: string; type: string; size: number; tag: string };
 
 const KINDS: Kind[] = ['handbuch', 'werkzeug', 'doku'];
@@ -400,18 +406,21 @@ export class Library {
 				type === 'zip'
 					? await this.unpackAll(dir, original)
 					: await this.single(dir, original, fileName);
+			const links = new Map<string, Link>();
 			const report = await inspect(
 				files.entries.map((f, i) => ({
 					path: f.path,
 					size: f.size,
 					read: () => readFile(join(dir, String(i)))
 				})),
-				files.outer
+				files.outer,
+				links
 			);
 			const types: string[] = [];
 			for (const [i, f] of files.entries.entries())
 				types.push(await this.contentType(f, join(dir, String(i))));
 			transaction(this.db, () => {
+				this.saveLinks(token, links);
 				this.db
 					.prepare(
 						'INSERT INTO staged (token, file_name, size, report, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)'
@@ -554,6 +563,72 @@ export class Library {
 			: null;
 	}
 
+	// --- Links out of the content -------------------------------------------
+
+	private saveLinks(token: string, links: Map<string, Link>): void {
+		this.db
+			.prepare('INSERT OR REPLACE INTO extract (token, links) VALUES (?, ?)')
+			.run(token, JSON.stringify([...links.values()]));
+	}
+
+	/** Versions from before 0.3.0. Runs once after the start. */
+	async readMissing(): Promise<void> {
+		const missing = this.db
+			.prepare('SELECT token FROM version WHERE token NOT IN (SELECT token FROM extract)')
+			.all() as { token: string }[];
+		for (const { token } of missing) {
+			const files = this.db
+				.prepare('SELECT path, number, size FROM file WHERE token = ? ORDER BY number')
+				.all(token) as { path: string; number: number; size: number }[];
+			const links = new Map<string, Link>();
+			const read = (n: number) => () => readFile(join(this.dir(token), String(n)));
+			await inspect(
+				files.map((f) => ({ ...f, read: read(f.number) })),
+				null,
+				links
+			);
+			// Deleted in the meantime? Then leave nothing behind
+			if (this.db.prepare('SELECT 1 FROM version WHERE token = ?').get(token))
+				this.saveLinks(token, links);
+		}
+	}
+
+	// --- Portal --------------------------------------------------------------
+
+	private readonly selectLive = `
+		SELECT i.key, i.title, i.description, i.kind, i.emoji, i.color, i.updated_at AS updated
+		FROM item i WHERE i.live = 1 AND i.trashed_at IS NULL`;
+
+	live(): LiveItem[] {
+		return this.db
+			.prepare(this.selectLive)
+			.all()
+			.map((r) => ({ ...r })) as LiveItem[];
+	}
+
+	/** One published item with its links, null when there is none (any more) */
+	liveItem(key: string): { item: LiveItem; links: Link[]; markdown: boolean } | null {
+		const item = this.db.prepare(`${this.selectLive} AND i.key = ?`).get(key);
+		const place = item && this.locate(key);
+		if (!place) return null;
+		const row = this.db.prepare('SELECT links FROM extract WHERE token = ?').get(place.token) as
+			{ links: string } | undefined;
+		return {
+			item: { ...item } as LiveItem,
+			links: row ? JSON.parse(row.links) : [],
+			markdown: extension(place.start) === 'md'
+		};
+	}
+
+	liveOriginal(key: string): ReturnType<Library['original']> {
+		const row = this.db
+			.prepare(
+				'SELECT version_id AS id FROM item WHERE key = ? AND live = 1 AND trashed_at IS NULL'
+			)
+			.get(key) as { id: number } | undefined;
+		return row ? this.original(row.id) : null;
+	}
+
 	// --- Delivery ----------------------------------------------------------
 
 	/**
@@ -600,7 +675,10 @@ export class Library {
 	// --- Tidying up --------------------------------------------------------
 
 	private forget(tokens: string[]): void {
-		for (const token of tokens) this.db.prepare('DELETE FROM file WHERE token = ?').run(token);
+		for (const token of tokens) {
+			this.db.prepare('DELETE FROM file WHERE token = ?').run(token);
+			this.db.prepare('DELETE FROM extract WHERE token = ?').run(token);
+		}
 	}
 
 	private removeFiles(tokens: string[]): void {

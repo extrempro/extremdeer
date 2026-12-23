@@ -2,7 +2,7 @@
 
 Portal für HTML-Handbücher, kleine HTML/JavaScript-Werkzeuge und Markdown-Dokus. Inhalte werden über eine Verwaltung hochgeladen, geordnet und heruntergeladen. Lesen dürfen alle im internen Netz, die Verwaltung liegt hinter einer Anmeldung am VPN-Proxy.
 
-Stand: Version 0.2.0 – die Verwaltung ist fertig (Etappe 2). Liste, Suche und Lesen im Portal folgen, siehe [docs/spec.md](docs/spec.md).
+Stand: Version 0.3.0 – Verwaltung, Liste und Lesen sind fertig (Etappe 3). Die Suche folgt, siehe [docs/spec.md](docs/spec.md).
 
 ## Aufbau
 

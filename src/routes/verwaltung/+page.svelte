@@ -4,9 +4,11 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { act } from '#lib/client/act.ts';
+	import { copy } from '#lib/client/copy.ts';
 	import { setPending } from '#lib/client/pending.ts';
 	import { say } from '#lib/client/toast.svelte.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
+	import { publicAddress } from '#lib/address.ts';
 	import { formatDay, formatSize, KIND } from '#lib/format.ts';
 	import { inside, pathTo, withPaths } from '#lib/tree.ts';
 
@@ -135,14 +137,6 @@
 	}
 	function order(by: Column) {
 		sort = { by, down: sort.by === by && !sort.down };
-	}
-	async function copy(item: Item) {
-		try {
-			await navigator.clipboard.writeText(`${data.content}/i/${item.key}/`);
-			say('Link kopiert.');
-		} catch {
-			say('Der Browser erlaubt das Kopieren nicht.', true);
-		}
 	}
 
 	// Dragging is an extra; everything also works with buttons
@@ -451,7 +445,10 @@
 						>
 							Herunterladen
 						</a>
-						{#if item.live}<button class="btn" onclick={() => copy(item)}>
+						{#if item.live}<button
+								class="btn"
+								onclick={() => copy(publicAddress(data, item), 'Link kopiert.')}
+							>
 								Link kopieren
 							</button>{/if}
 					</p>

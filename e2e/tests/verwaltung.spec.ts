@@ -1,30 +1,14 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { makeZip } from '../../src/lib/server/store/test-zip.ts';
+import { admin, check, content, PORT, portal, unique } from './helfer.ts';
 
-const PORT = process.env.PORT ?? '3999';
-const admin = `http://verwaltung.localhost:${PORT}`;
-const content = `http://inhalte.localhost:${PORT}`;
 const ME = 'ina@example.com';
 
 test.beforeEach(async ({ context }) => {
 	await context.setExtraHTTPHeaders({ 'X-Example-User': ME });
 });
 
-async function check(page: Page) {
-	// Die Meldung liegt kurz über der Seite und würde die Klickflächen verfälschen
-	const close = page.getByRole('button', { name: 'Schließen', exact: true });
-	if (await close.isVisible()) await close.click();
-	const { violations } = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-		.analyze();
-	expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
-	const wide = await page.evaluate(
-		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-	);
-	expect(wide, 'Seite läuft waagerecht über').toBe(0);
-}
 async function open(page: Page, path = '/verwaltung') {
 	await page.goto(admin + path);
 	await expect(page.locator('html[data-ready]')).toBeAttached();
@@ -36,7 +20,6 @@ const select = (page: Page, name: string) =>
 	page.getByRole('checkbox', { name: `${name} auswählen` }).check();
 /** The message at the field or at the bottom, whichever has text */
 const alarm = (page: Page) => page.getByRole('alert').filter({ hasText: /\S/ });
-const unique = (name: string) => `${name} ${Math.random().toString(36).slice(2, 8)}`;
 
 const HTML = (title: string, body = '') =>
 	`<!doctype html><meta charset="utf-8"><title>${title}</title><h1>${title}</h1>${body}`;
@@ -105,7 +88,9 @@ test('Handbuch hochladen, ansehen, ersetzen, zurückholen und unverändert herun
 	await page.getByRole('link', { name: title }).click();
 	await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 	await check(page);
-	const address = (await page.getByText('unter http').innerText()).replace('unter ', '');
+	const link = (await page.getByText('unter http').innerText()).replace('unter ', '');
+	expect(link).toContain(`${portal}/lesen/`);
+	const address = `${link.replace(`${portal}/lesen/`, `${content}/i/`)}/`;
 
 	// Wer liest, schickt keinen Namen mit
 	const reader = await browser.newPage();
@@ -303,7 +288,9 @@ test('Eigenschaften ändern, Entwurf ist nicht öffentlich', async ({ page, requ
 	await expect(button(page, 'Eigenschaften speichern')).toBeDisabled();
 
 	await button(page, 'Veröffentlichen').click();
-	const address = (await page.getByText('unter http').innerText()).replace('unter ', '');
+	const link = (await page.getByText('unter http').innerText()).replace('unter ', '');
+	expect(link).toContain(`${portal}/lesen/`);
+	const address = `${link.replace(`${portal}/lesen/`, `${content}/i/`)}/`;
 	const { host, pathname } = new URL(address);
 	const get = async () =>
 		(
