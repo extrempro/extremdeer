@@ -227,6 +227,8 @@ test('Ordner anlegen, verschieben, umbenennen, löschen und Inhalt wiederherstel
 		.getByRole('navigation', { name: 'Pfad' })
 		.getByRole('link', { name: 'Inhalte' })
 		.click();
+	// Der Ordnerwechsel leert die Suche; er beginnt erst mit dem nächsten Bildaufbau
+	await expect(page).toHaveURL(/\/verwaltung$/);
 	await page.getByRole('searchbox').fill(title);
 	await expect(row(page, title)).toContainText(`in Inhalte › ${folder} neu`);
 	await page.getByRole('searchbox').fill('');

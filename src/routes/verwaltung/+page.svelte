@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { act } from '#lib/client/act.ts';
@@ -37,8 +37,11 @@
 
 	afterNavigate(() => {
 		selected.clear();
-		query = '';
 		shown = PAGE;
+	});
+	// Before, not after: once the address has changed, typing is safe
+	beforeNavigate(({ willUnload }) => {
+		if (!willUnload) query = '';
 	});
 
 	const alive = $derived(data.items.filter((i) => !i.trashed));

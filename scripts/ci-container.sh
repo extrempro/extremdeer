@@ -41,7 +41,9 @@ erwartet() {
 erwartet portal / 200
 erwartet portal /verwaltung 404
 erwartet portal /probe 404
-erwartet verwaltung /verwaltung 200
+# Ohne Anmeldenamen führt die Verwaltung nur zur Prüfseite
+erwartet verwaltung /verwaltung 303
+erwartet verwaltung /verwaltung/pruefung 200
 erwartet verwaltung /probe 404
 erwartet inhalte /probe 200
 erwartet inhalte /verwaltung 404
