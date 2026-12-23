@@ -22,6 +22,7 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 | Abruf für Vorschläge | nur mit Anmeldename und von der eigenen Seite; nur `https`, Port 443 und Hostnamen; alle aufgelösten Adressen müssen öffentlich sein, verbunden wird genau mit der geprüften, bei jeder Weiterleitung neu; Zertifikat geprüft; höchstens 512 KB, 6 Sekunden, 3 Weiterleitungen, 3 zugleich; weitergegeben wird nur Titel und Beschreibung als Text | `fetch-page.test.ts`, `suggest.test.ts`, `links.spec.ts` |
 | Namen in der Adresse | nur a–z, 0–9 und Bindestrich; öffnen nur Veröffentlichtes, sonst dieselbe Antwort wie bei Unbekanntem; feste Seiten der App haben Vorrang | `slug.test.ts`, `library.test.ts`, `portal.spec.ts` |
 | Meldungen aus Inhalten | zählen nur aus dem eigenen Rahmen; angenommen wird allein eine Stelle im selben Inhalt, als Text in der eigenen Adresse | `place.test.ts`, `portal.spec.ts` |
+| Gespeicherte Werte von Inhalten | liegen im Browser unter der Portal-Adresse, je Inhalt getrennt; ein Inhalt bekommt nur die eigenen und kann nur diese ändern, wohin geschrieben wird, bestimmt das Portal; Anzahl, Größe und Form begrenzt | `kept.test.ts`, `keeper.test.ts`, `werte.spec.ts` |
 | Suche | nur Veröffentlichtes in der aktuellen Fassung; Eingabe höchstens 100 Zeichen und 8 Wörter, als Parameter an die Datenbank; Ausgabe nur als Text | `search.test.ts`, `library.test.ts`, `suche.spec.ts` |
 | Markdown | wird nur auf der Inhalte-Adresse und in der Sandbox als HTML ausgeliefert, höchstens 256 KB je Datei, begrenzte Verschachtelung | `markdown.test.ts`, `portal.spec.ts` |
 | Änderungen | Anmeldename, Herkunft und Größe werden zentral geprüft, jede Änderung steht im Protokoll | `hooks.server.ts`, `verwaltung.spec.ts` |
@@ -54,6 +55,8 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 
 - **Inhalte füllen das Fenster unter der Portal-Adresse:** Ein Inhalt könnte so aussehen wie das Portal selbst. Direkt unter `/i/…` geöffnet, kann er bei einer gemeinsamen Adresse auch die Adresszeile auf eine Seite der App umschreiben. Auf dessen Daten kommt er auch dann nicht. Inhalte stellen nur Verwaltende ein.
 - **Namen von Links leiten weiter:** `/<Name>/` eines eingetragenen Links führt auf die fremde Seite. Ziele tragen nur Verwaltende ein.
+
+- **Werkzeuge speichern im Browser:** Was sie ablegen, bestimmen sie selbst. Es liegt unverschlüsselt im Browser und ist an einem gemeinsam benutzten Gerät für andere sichtbar. Zugangsdaten gehören nicht in solche Werkzeuge. Alle Inhalte teilen sich den Platz des Browsers für diese Adresse; ein Inhalt, der ihn mehrfach füllt, nimmt ihn anderen weg.
 
 ## Stand je ASVS-Kapitel
 

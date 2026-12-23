@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import type { Place } from '#lib/client/place.ts';
 	import { copy } from '#lib/client/copy.ts';
+	import { say } from '#lib/client/toast.svelte.ts';
 	import ContentFrame from '#lib/components/ContentFrame.svelte';
 	import { placePath, placeQuery, publicAddress } from '#lib/address.ts';
 	import { formatDay, KIND } from '#lib/format.ts';
@@ -10,6 +11,7 @@
 	let { data } = $props();
 	const item = $derived(data.item);
 	let frame = $state<ReturnType<typeof ContentFrame>>();
+	let kept = $state(false);
 	let place = $derived<Place>({ path: data.page, anchor: data.anchor });
 	const own = $derived(`${publicAddress(data, item)}${placePath(place)}`);
 	function moved(next: Place) {
@@ -51,10 +53,21 @@
 		>
 			Herunterladen
 		</a>
+		{#if kept}
+			<button
+				class="btn"
+				onclick={() => {
+					frame?.reset();
+					say('Gespeicherte Daten gelöscht.');
+				}}
+			>
+				Gespeicherte Daten löschen
+			</button>
+		{/if}
 	</div>
 </div>
 
-<ContentFrame bind:this={frame} {data} onplace={moved} />
+<ContentFrame bind:this={frame} bind:kept {data} onplace={moved} />
 
 {#if data.links.length}
 	<details>

@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import SchemePicker from '#lib/components/SchemePicker.svelte';
+	import KeptData from '#lib/components/KeptData.svelte';
 	import Search from '#lib/components/Search.svelte';
 	import Toast from '#lib/components/Toast.svelte';
 	import { VERSION } from '#lib/version.ts';
@@ -75,6 +76,7 @@
 		{@render children()}
 	</main>
 
+	{#if list}<KeptData />{/if}
 	<Toast />
 	<footer>
 		{#if data.isAdmin}
