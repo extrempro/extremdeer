@@ -1,6 +1,6 @@
 # extremdeer – Spezifikation
 
-Stand: Version 0.1.0 · 22.12.2026
+Stand: Version 0.1.1 · 23.12.2026
 
 Kennzeichnung: **Muss** – entschieden · **Vorschlag** – noch nicht bestätigt · **Zurückgestellt** – später · **[OFFEN]** – zu entscheiden.
 
@@ -50,7 +50,8 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 ## 4. Anmeldung
 
 - **Muss** Die Anmeldung übernimmt der Proxy vor der Verwaltungs-Adresse. Den Namen liest die App aus dem Kopffeld `IDENTITY_HEADER`.
-- **Muss** Ohne erkannten Namen gibt es keine verändernden Funktionen (ab Etappe 2).
+- **Muss** Ohne erkannten Namen gibt es keine verändernden Funktionen: Die Verwaltung lehnt sie zentral ab (403).
+- **Muss** Der Name gilt nur, wenn das Kopffeld genau einmal ankommt, höchstens 200 Zeichen lang ist und keine unsichtbaren Zeichen enthält.
 - **[OFFEN]** Kommt der Name bei Anmeldung per SSO an? Klärt die Prüfseite. Falls nicht: Anmeldung direkt beim Identitätsanbieter (OIDC).
 
 ## 5. Funktionen
@@ -60,6 +61,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Muss** Liste im Terminal-Stil mit Titel, Beschreibung, Art, Datum, Titelfarbe und optionalem Emoji; keine Kategorien
 - **Muss** Suche über Titel, Beschreibung und Text der Kapitel; Filter optional
 - **Muss** Lesen im Portal oder als eigene Seite; Werkzeuge öffnen als eigene Seite
+- **Muss** Links auf fremde Internetseiten sind in Inhalten gesperrt. Das Portal zeigt ihre Adresse zum Kopieren an (Etappe 3)
 - **Muss** Mehrere Farbschemas, wählbar im Browser
 - **Muss** Animiertes Logo, Matrix-Fehler in der Liste, Röhrenmonitor-Effekt alle 60 Sekunden. Ab Werk an, je Person abschaltbar, bei „Bewegung reduzieren“ aus
 - **Muss** Version in der Fußzeile, führt zu den Neuigkeiten – **umgesetzt in 0.1.0**

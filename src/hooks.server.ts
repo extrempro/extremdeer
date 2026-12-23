@@ -1,6 +1,7 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { origins } from '#lib/server/config.ts';
+import { identityHeader, origins } from '#lib/server/config.ts';
 import { APP_HEADERS, contentHeaders } from '#lib/server/headers.ts';
+import { headerValues, readIdentity } from '#lib/server/identity.ts';
 import { HEALTH_ROUTE, siteForHost, siteForRoute } from '#lib/server/sites.ts';
 
 /** Stop right away when the addresses are missing or wrong. */
@@ -18,10 +19,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const all = origins();
 	const routeId = event.route.id;
 	event.locals.site = null;
+	event.locals.identity = null;
 
 	if (routeId === HEALTH_ROUTE) return resolve(event);
 
-	const site = siteForHost(all, event.url.host);
+	const site = siteForHost(all, event.request.headers.get('host') ?? '');
 	if (!site) return plain(421, 'Diese Adresse gehört nicht zu dieser Anwendung.');
 	event.locals.site = site;
 
@@ -40,6 +42,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 			status: 303,
 			headers: { ...APP_HEADERS, Location: '/verwaltung' }
 		});
+	}
+	if (site === 'admin') {
+		const header = identityHeader();
+		const values = header ? headerValues(event.request, event.platform?.req, header) : [];
+		event.locals.identity = readIdentity(values, header);
+		// Nobody changes anything without a name for the log. Holds for every route.
+		if (!['GET', 'HEAD'].includes(event.request.method) && !event.locals.identity.name) {
+			return plain(403, 'Kein Anmeldename erkannt. Prüfe die Anmeldung am Proxy.');
+		}
 	}
 	// Known route, wrong address: same answer as for a page that does not exist
 	if (routeId && siteForRoute(routeId) !== site) return plain(404, 'Nicht gefunden.');

@@ -46,6 +46,14 @@ erwartet verwaltung /probe 404
 erwartet inhalte /probe 200
 erwartet inhalte /verwaltung 404
 erwartet fremd / 421
+erwartet fremd /logo.svg 421
+erwartet portal /logo.svg 200
+kopf() { curl -s -D - -o /dev/null -H "Host: $1.localhost:3998" "http://127.0.0.1:3998$2"; }
+for seite in "portal /logo.svg" "portal /neuigkeiten/" "verwaltung /health" "inhalte /logo.svg"; do
+	# shellcheck disable=SC2086 # zwei Angaben
+	kopf $seite | grep -qi '^x-content-type-options: nosniff' || fehler "Schutz-Kopffelder fehlen: $seite"
+done
+kopf inhalte /logo.svg | grep -qi '^content-security-policy: sandbox' || fehler "Inhalte-Adresse ohne Sandbox"
 
 # Ohne die drei Adressen darf die App nicht starten
 if timeout 20 docker run --rm ghcr.io/extrempro/extremdeer:lokal >/dev/null 2>&1; then

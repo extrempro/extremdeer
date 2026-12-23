@@ -36,7 +36,16 @@ export function readOrigins(env: Record<string, string | undefined>): Origins {
 	return origins;
 }
 
-/** Address the request came in on; null for unknown host names. */
+/** The host header as sent, if there is exactly one. Node itself silently drops repeats. */
+export function singleHost(rawHeaders: string[]): string | null {
+	const hosts = rawHeaders.filter((_, i) => i % 2 === 1 && /^host$/i.test(rawHeaders[i - 1]));
+	return hosts.length === 1 ? hosts[0] : null;
+}
+
+/**
+ * Address the request came in on; null for unknown host names. Compares the raw
+ * header: a URL parser would first decode it or move parts of it into the path.
+ */
 export function siteForHost(origins: Origins, host: string): Site | null {
 	const wanted = host.toLowerCase();
 	for (const site of Object.keys(origins) as Site[]) {

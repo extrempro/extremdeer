@@ -15,30 +15,39 @@
 	{#if data.identity}
 		<p><strong class="ok">Erkannt:</strong> <span data-testid="identity">{data.identity}</span></p>
 		<p class="muted">Gelesen aus dem Kopffeld <code>{data.headerName}</code>.</p>
-	{:else if data.headerName}
+	{:else if data.problem === 'not-configured'}
+		<p><strong class="warn">Nicht eingerichtet:</strong> <code>IDENTITY_HEADER</code> ist leer.</p>
+		<p>
+			Such unten das Feld mit deinem Anmeldenamen und trage seinen Namen als
+			<code>IDENTITY_HEADER</code> ein.
+		</p>
+	{:else if data.problem === 'repeated'}
+		<p>
+			<strong class="warn">Nicht eindeutig:</strong> <code>{data.headerName}</code> kommt mehrfach an.
+		</p>
+		<p>Der Proxy muss ein mitgeschicktes Feld ersetzen, nicht ergänzen.</p>
+	{:else if data.problem === 'invalid'}
+		<p>
+			<strong class="warn">Nicht lesbar:</strong> <code>{data.headerName}</code> enthält unsichtbare Zeichen
+			oder ist zu lang.
+		</p>
+	{:else}
 		<p>
 			<strong class="warn">Kein Name:</strong> Das Kopffeld <code>{data.headerName}</code> fehlt.
 		</p>
 		<p>
-			Prüfe unten, ob der Name in einem anderen Feld steht, und trage es als <code>
-				IDENTITY_HEADER
-			</code> ein.
-		</p>
-	{:else}
-		<p><strong class="warn">Nicht eingerichtet:</strong> <code>IDENTITY_HEADER</code> ist leer.</p>
-		<p>
-			Such unten das Feld mit deinem Anmeldenamen und trage seinen Namen als <code>
-				IDENTITY_HEADER
-			</code> ein.
+			Prüfe unten, ob der Name in einem anderen Feld steht, und trage es als
+			<code>IDENTITY_HEADER</code> ein.
 		</p>
 	{/if}
 
 	<h3>Was der Proxy mitschickt</h3>
+	<p class="muted">Werte stehen nur bei bekannten Feldern, sonst nur die Länge.</p>
 	{#if data.shown.length}
 		<dl>
 			{#each data.shown as header (header.name)}
 				<dt>{header.name}</dt>
-				<dd class:muted={header.kind === 'secret'}>{header.value}</dd>
+				<dd class:muted={header.kind === 'hidden'}>{header.value}</dd>
 			{/each}
 		</dl>
 	{:else}

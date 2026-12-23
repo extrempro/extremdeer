@@ -3,6 +3,7 @@
 # Keine eckigen Klammern verwenden: Sie wirken als Zeichenklasse.
 
 # Trennung der Adressen, Anmeldung, Header
+server.ts
 src/hooks.server.ts
 src/app.html
 src/lib/server/*

@@ -9,11 +9,13 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 | Thema | Umsetzung | Nachweis |
 |---|---|---|
 | Trennung der Adressen | Route gehört zu genau einer Adresse, sonst 404; unbekannter Host 421 | `sites.test.ts`, `start.spec.ts` |
-| Hochgeladene Inhalte | eigene Adresse, CSP `sandbox` ohne `allow-same-origin`, keine Verbindungen und Formulare nach außen, Einbetten nur durch Portal und Verwaltung | `headers.test.ts`, `start.spec.ts` |
+| Hochgeladene Inhalte | eigene Adresse, CSP `sandbox` ohne `allow-same-origin` und ohne neue Fenster, keine Anfragen und Formulare nach außen, `Connection-Allowlist` für Links, Weiterleitungen und WebRTC, Einbetten nur durch Portal und Verwaltung | `headers.test.ts`, `start.spec.ts` |
 | Portal und Verwaltung | CSP mit Nonce, keine fremden Quellen, nicht einbettbar, `nosniff` | `vite.config.ts`, `headers.ts` |
-| Prüfseite | zeigt nur Kopffelder der eigenen Anfrage; Felder mit Token, Cookie, Schlüssel nur als Länge | `identity.test.ts` |
+| Jede Antwort | `server.ts` prüft den Hostnamen und setzt Schutz-Kopffelder, auch für statische Dateien und Weiterleitungen | `scripts/ci-container.sh` |
+| Anmeldename | nur bei genau einem Kopffeld, ohne unsichtbare Zeichen; ohne Namen lehnt die Verwaltung Änderungen ab | `identity.test.ts`, `start.spec.ts` |
+| Prüfseite | zeigt nur Kopffelder der eigenen Anfrage; Werte nur bei bekannten Feldern, sonst die Länge | `identity.test.ts` |
 | Container | nicht root, schreibgeschützt, ohne Rechte, ohne npm, Speicher- und CPU-Grenze | `scripts/ci-container.sh` |
-| Lieferkette | Pakete mindestens 7 Tage alt, Actions per Commit, Basis-Image per Digest, Trivy vor dem Veröffentlichen, SBOM, Herkunftsnachweis | `.github/workflows` |
+| Lieferkette | Pakete mindestens 7 Tage alt, Actions per Commit, Basis-Image per Digest, Trivy vor dem Veröffentlichen, veröffentlicht wird genau das geprüfte Image, SBOM, Herkunftsnachweis | `.github/workflows` |
 
 ## Voraussetzungen im Betrieb
 
@@ -24,6 +26,15 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 
 - **Inhalte mit `Cross-Origin-Resource-Policy: cross-origin`:** Seiten in der Sandbox haben keine Herkunft, ihre eigenen Dateien gelten daher als fremd.
 - **Inline-Skripte in Inhalten erlaubt:** Fertige Handbücher und Werkzeuge brauchen sie. Schutz bietet die Sandbox, nicht das Verbot.
+
+- **Browser ohne `Connection-Allowlist`:** Dort bleiben Links, Weiterleitungen und WebRTC aus Inhalten heraus möglich. Inhalte erreichen auch dann weder Portal noch Verwaltung, Cookies oder Speicher. Wer das ausschließen will, begrenzt ausgehende Verbindungen im Netz. Die Prüfseite zeigt, ob der eigene Browser sperrt.
+- **Dialoge und Downloads in Inhalten erlaubt:** Werkzeuge drucken, fragen nach und exportieren Dateien. Inhalte stellen nur Verwaltende ein.
+- **Workflows im Pull Request:** GitHub führt die Fassung aus dem Pull Request aus. Änderungen unter `.github/` beim Merge selbst ansehen.
+- **Werkzeuge der CI:** Semgrep ist auf eine Version festgelegt, seine Unterpakete nicht. Der Job hat nur Leserechte.
+
+## Nachprüfung 0.1.1 (23.12.2026)
+
+Berührt: Trennung der Adressen, Kopffelder, Prüfseite, Container, Workflows. Anlass war die unabhängige Prüfung von 0.1.0. Alle Ergebnisse sind bearbeitet; die ausführliche Liste folgt, sobald 0.1.1 im Einsatz ist.
 
 ## Nachprüfung CodeQL-Action 4.39.7 (23.12.2026)
 
@@ -38,4 +49,4 @@ Berührt: alle sicherheitskritischen Pfade (erste Version). Versucht und als Tes
 - Speicher, Cookies, umgebende Seite und Verbindungen nach außen aus einem Inhalt heraus, eingebettet und als eigene Seite
 - Geheimnisse in Kopffeldern auf der Prüfseite
 
-Diese Prüfung hat dieselbe Sitzung gemacht, die den Code geschrieben hat. Eine unabhängige Nachprüfung steht noch aus und gehört vor die Abnahme von Etappe 2, wenn die erste verändernde Funktion dazukommt.
+Die unabhängige Prüfung ist am 23.12.2026 nachgeholt, siehe 0.1.1.

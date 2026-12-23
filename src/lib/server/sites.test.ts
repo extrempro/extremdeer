@@ -1,6 +1,6 @@
 import { globSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HEALTH_ROUTE, readOrigins, siteForHost, siteForRoute } from './sites.ts';
+import { HEALTH_ROUTE, readOrigins, singleHost, siteForHost, siteForRoute } from './sites.ts';
 
 const env = {
 	PORTAL_ORIGIN: 'https://portal.example.com',
@@ -38,8 +38,20 @@ describe('siteForHost', () => {
 		'example.com',
 		'x.portal.example.com',
 		'portal.example.com.evil.example',
-		'127.0.0.1'
+		'127.0.0.1',
+		'verwaltung.example.com/verwaltung?x=',
+		'%76erwaltung.example.com',
+		'verwal\ttung.example.com',
+		'verwaltung.example.com.',
+		'verwaltung.example.com:443',
+		'a@verwaltung.example.com'
 	])('rejects %s', (host) => expect(siteForHost(all, host)).toBeNull());
+});
+
+it('accepts exactly one host header', () => {
+	expect(singleHost(['Accept', 'host', 'Host', 'portal.example.com'])).toBe('portal.example.com');
+	expect(singleHost(['Host', 'portal.example.com', 'host', 'verwaltung.example.com'])).toBeNull();
+	expect(singleHost([])).toBeNull();
 });
 
 describe('siteForRoute', () => {

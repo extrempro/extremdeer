@@ -99,7 +99,8 @@ jobs:
       - name: Nachprüfung bei sicherheitskritischen Änderungen
         env:
           BASIS: ${{ github.event.pull_request.base.sha }}
-        # Skript aus dem Basis-Commit: Ein Pull Request kann die Prüfung nicht selbst abschwächen
+        # Skript aus dem Basis-Commit, damit eine Änderung daran nicht für sich selbst gilt.
+        # Diese Datei stammt aber aus dem Pull Request: Änderungen unter .github/ beim Merge selbst ansehen.
         run: |
           if git cat-file -e "$BASIS:scripts/sicherheitskritisch.sh" 2>/dev/null; then
             git show "$BASIS:scripts/sicherheitskritisch.sh" > "$RUNNER_TEMP/sicherheitskritisch.sh"

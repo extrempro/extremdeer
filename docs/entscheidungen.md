@@ -2,6 +2,16 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.1.1 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| Links nach außen in Inhalten gesperrt | Über einen Link lassen sich Daten mitgeben. Folge: Auch normale Links in Handbüchern gehen nicht, ebenso neue Fenster (`target="_blank"`). |
+| `Connection-Allowlist` zusätzlich zur CSP | Die CSP kennt keine Regel für Links, Weiterleitungen und WebRTC. |
+| Eigener Server `server.ts` vor dem Adapter | Statische Dateien und Weiterleitungen beantwortet der Adapter, bevor `hooks.server.ts` läuft. |
+| Prüfseite mit Erlaubnisliste | Welche Felder ein Proxy schickt, ist offen. Unbekanntes zeigt nur die Länge. |
+| Einmal bauen, prüfen, genau dieses Image veröffentlichen | Ein zweiter Bau könnte abweichen. |
+
 ## 0.1.0 – 22.12.2026
 
 | Entscheidung | Grund |
@@ -9,7 +19,7 @@ Neueste oben: Entscheidung, Grund, Version.
 | Drei Adressen statt drei Container | Eine App ist einfacher zu betreiben. Getrennte Hostnamen reichen, damit der Browser Inhalte, Portal und Verwaltung trennt. |
 | Zuordnung nach getroffener Route, nicht nach Pfad | Kodierte Schreibweisen (`/%76erwaltung`) umgehen einen Textvergleich, die Route nicht. |
 | Sandbox ohne `allow-same-origin`, zusätzlich eigene Adresse | Werkzeuge bringen fremdes JavaScript mit. Folge: Sie können im Browser nichts dauerhaft speichern. |
-| Verbindungen nach außen für Inhalte gesperrt | Inhalte sollen vollständig sein und keine Daten nach draußen geben. Folge: Schriften und Skripte aus dem Internet laden nicht. |
+| Anfragen nach außen für Inhalte gesperrt | Inhalte sollen vollständig sein und keine Daten nach draußen geben. Folge: Schriften und Skripte aus dem Internet laden nicht. |
 | SQLite statt PostgreSQL (ab Etappe 2) | Kleine Installation ohne Mandanten und Benutzerkonten. Kommen getrennte Rechte dazu, ist ein Umzug nötig. |
 | Anmeldung am Proxy statt in der App | Vorgabe. Ob der Name ankommt, klärt die Prüfseite. |
 | Release zuletzt, Image vorher geprüft | Es gibt kein Release ohne geprüftes Image. Kein `latest`: Der Server nennt immer eine feste Version. |

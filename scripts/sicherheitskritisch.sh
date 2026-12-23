@@ -21,8 +21,15 @@ fi
 mapfile -t muster < <(printf '%s\n' "$liste" | grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$')
 # --no-renames: bei Umbenennungen zählen alter und neuer Pfad. -z und
 # core.quotePath=false: Pfade mit Umlauten oder Sonderzeichen unverändert.
-liste_geaendert=$(git -c core.quotePath=false diff -z --no-renames --name-only "$basis"...HEAD | tr '\0' '\n')
-mapfile -t geaendert < <(printf '%s\n' "$liste_geaendert" | grep -v '^$' || true)
+mapfile -d '' -t geaendert < <(git -c core.quotePath=false diff -z --no-renames --name-only "$basis"...HEAD)
+
+# Steuerzeichen in Pfaden täuschen Ausgabe und Vergleich
+for datei in "${geaendert[@]}"; do
+	if [[ "$datei" == *[[:cntrl:]]* ]]; then
+		printf '::error::Pfad mit Steuerzeichen: %q\n' "$datei"
+		exit 1
+	fi
+done
 
 # Symlinks könnten überwachte Pfade auf nicht überwachte umlenken
 symlinks=$(git diff --raw --no-renames "$basis"...HEAD | awk '$2 == "120000" {print $NF}')
@@ -50,10 +57,12 @@ fi
 echo "Sicherheitskritische Pfade geändert:"
 printf '  %s\n' "${treffer[@]}"
 
-if printf '%s\n' "${geaendert[@]}" | grep -qxF 'docs/sicherheit.md'; then
-	echo "docs/sicherheit.md ist ergänzt."
-	exit 0
-fi
+for datei in "${geaendert[@]}"; do
+	if [ "$datei" = "docs/sicherheit.md" ]; then
+		echo "docs/sicherheit.md ist ergänzt."
+		exit 0
+	fi
+done
 
 echo "::error file=docs/sicherheit.md::Sicherheitskritische Pfade geändert, aber docs/sicherheit.md nicht ergänzt (Nachprüfung mit unabhängigem Prüfer, siehe CLAUDE.md)."
 exit 1
