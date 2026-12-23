@@ -73,7 +73,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Umgesetzt in 0.9.0** Lesen im Portal (`/lesen/<Name>/`) oder als eigene Seite im ganzen Fenster (`/<Name>/`); Werkzeuge öffnen als eigene Seite in einem neuen Tab. In der Adresszeile steht immer die Portal-Adresse. Link kopieren, drucken, Original herunterladen
 - **Umgesetzt in 0.9.0** Wer im Inhalt blättert, sieht die Stelle in der Adresse (`/<Name>/kapitel.html#stelle`). Neuladen, Zurück, Lesezeichen und verschickte Links führen dorthin, beim Neuladen auch an die gescrollte Stelle. Wechselt ein Inhalt die Kapitel nur per Skript, ohne seine Adresse zu ändern, geht das nicht
 - **Umgesetzt in 0.11.0** Neuladen findet auch die Stelle in einem Bereich, der für sich scrollt, und wartet auf Text, der erst nach und nach erscheint
-- **Umgesetzt in 0.11.0** Werkzeuge behalten, was sie mit `localStorage` speichern, jedes für sich und nur in diesem Browser, höchstens rund 500.000 Zeichen je Inhalt. Es bleibt bei neuer Fassung, neuem Titel und neuem Namen erhalten. `sessionStorage` gilt bis zum Schließen des Tabs. Eingabefelder merkt sich das Portal nicht von allein. Cookies und IndexedDB bleiben gesperrt
+- **Umgesetzt in 0.11.0** Werkzeuge behalten, was sie mit `localStorage` speichern, jedes für sich und nur in diesem Browser, höchstens rund 500.000 Zeichen je Inhalt. Es bleibt bei neuer Fassung, neuem Titel und neuem Namen erhalten. `sessionStorage` gilt bis zum Schließen des Tabs. Eingabefelder merkt sich das Portal nicht von allein. Cookies und IndexedDB bleiben gesperrt. Was ein Werkzeug erst beim Verlassen der Seite speichert, geht verloren; es sollte gleich bei jeder Änderung speichern
 - **Umgesetzt in 0.11.0** Gespeicherte Daten lassen sich beim Lesen und unter der Liste löschen, einzeln oder alle. Beides erscheint nur, wenn es etwas gibt
 - **Umgesetzt in 0.9.0** Adressen bis 0.8.0 (`/lesen/<Kennung>`) führen weiter auf die neue
 - **Umgesetzt in 0.3.0** Links auf fremde Internetseiten, Mail- und Telefonadressen sind in Inhalten gesperrt. Das Portal zeigt sie zum Kopieren an, höchstens 200 je Inhalt; Links, die erst ein Skript erzeugt, fehlen
@@ -103,7 +103,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 ### 5.2.1 Auslieferung der Inhalte
 
 - Adresse `/i/<Kennung>/<Pfad>` im Bereich Inhalte. Die Kennung ist zufällig und bleibt über alle Fassungen gleich
-- **Umgesetzt in 0.9.0** An ausgelieferte HTML-Seiten hängt die App ein kleines Skript an. Es meldet dem Portal die Stelle und druckt auf dessen Wunsch. **Seit 0.11.0** steht ein zweites vor dem ersten Skript der Seite und ersetzt den gesperrten Speicher des Browsers; Vorschauen aus der Verwaltung behalten nichts. Gespeicherte Datei und Download bleiben unverändert
+- **Umgesetzt in 0.9.0** An ausgelieferte HTML-Seiten hängt die App ein kleines Skript an. Es meldet dem Portal die Stelle und druckt auf dessen Wunsch. **Seit 0.11.0** steht ein zweites vor dem ersten Skript der Seite und ersetzt den gesperrten Speicher des Browsers. Vorschauen aus der Verwaltung behalten nichts. Gespeicherte Datei und Download bleiben unverändert
 - Vorschau für Entwürfe, alte Fassungen und Uploads über eine eigene, nicht erratbare Kennung
 - **Muss** Keine HTTP-Weiterleitung: Die Sperre nach außen blockiert in Inhalten jede. Ordner ohne Schrägstrich schickt eine kleine Seite weiter
 - Unbekannte Dateitypen und PDF nur als Download

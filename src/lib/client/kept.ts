@@ -1,13 +1,12 @@
-import { AREAS, FRAME_NAME, MAX_KEPT, type Area } from '#lib/kept.ts';
+import { AREAS, cost, FRAME_NAME, MAX_KEPT, type Area } from '#lib/kept.ts';
 
 /** What one item stored in the browser, under the address of the portal and apart from others */
 type Kept = { title: string; entries: [string, string][] };
 type Change = { area: Area; key: string | null; value: string | null };
+/** What is to be written: the last value for each key, null for a removed one */
+type Waiting = { cleared: boolean; values: Map<string, string | null>; size: number };
 
 const PREFIX = 'werte:';
-/** More changes than that at once is no tool but an attack */
-const MAX_CHANGES = 10_000;
-
 /** Throws where the browser blocks storage altogether */
 const storage = (area: Area): Storage => (area === 'local' ? localStorage : sessionStorage);
 
@@ -26,21 +25,22 @@ function read(area: Area, item: string): Kept {
 /** Name for the frame of an item: what it kept, for the script in the content */
 export const frameName = (item: string): string =>
 	FRAME_NAME +
-	JSON.stringify(Object.fromEntries(AREAS.map((area) => [area, read(area, item).entries])));
+	JSON.stringify({
+		item,
+		...Object.fromEntries(AREAS.map((area) => [area, read(area, item).entries]))
+	});
 
 const isChange = (m: Record<string, unknown>): boolean =>
 	AREAS.includes(m.area as Area) &&
 	(m.key === null ? m.value === null : typeof m.key === 'string') &&
-	(m.value === null || typeof m.value === 'string') &&
-	String(m.key).length + String(m.value).length <= MAX_KEPT + 4;
+	(m.value === null || typeof m.value === 'string');
 
 /**
  * Collects what one item wants to store and writes it down now and then. Reads again before
  * writing, so that the same tool in two tabs does not undo what the other one stored.
  */
 export class Keeper {
-	private changes: Change[] = [];
-	private size = 0;
+	private waiting: Partial<Record<Area, Waiting>> = {};
 	private timer: ReturnType<typeof setTimeout> | undefined;
 	private readonly item: { key: string; title: string };
 	private readonly full: () => void;
@@ -60,9 +60,19 @@ export class Keeper {
 	take(message: Record<string, unknown>): void {
 		if (!isChange(message)) return;
 		const { area, key, value } = message as Change;
-		this.size += (key?.length ?? 0) + (value?.length ?? 0);
-		if (this.changes.length >= MAX_CHANGES || this.size > 20 * MAX_KEPT) return this.full();
-		this.changes.push({ area, key, value });
+		const waiting = (this.waiting[area] ??= { cleared: false, values: new Map(), size: 0 });
+		if (key === null) this.waiting[area] = { cleared: true, values: new Map(), size: 0 };
+		else {
+			const before = waiting.values.get(key);
+			const size =
+				waiting.size -
+				(before === undefined ? 0 : cost(key, before ?? '')) +
+				cost(key, value ?? '');
+			// Much more than fits is no tool but an attack
+			if (size > 2 * MAX_KEPT) return this.full();
+			waiting.size = size;
+			waiting.values.set(key, value);
+		}
 		this.timer ??= setTimeout(() => this.write(), 200);
 	}
 
@@ -70,22 +80,30 @@ export class Keeper {
 	write(): void {
 		clearTimeout(this.timer);
 		this.timer = undefined;
-		const { changes } = this;
-		this.changes = [];
-		this.size = 0;
+		const all = this.waiting;
+		this.waiting = {};
 		for (const area of AREAS) {
-			const mine = changes.filter((change) => change.area === area);
-			if (!mine.length) continue;
-			const entries = new Map(read(area, this.item.key).entries);
-			for (const { key, value } of mine) {
-				if (key === null) entries.clear();
-				else if (value === null) entries.delete(key);
-				else entries.set(key, value);
-			}
+			const waiting = all[area];
+			if (!waiting) continue;
+			const entries = new Map(waiting.cleared ? [] : read(area, this.item.key).entries);
+			// What makes room comes first
+			for (const [key, value] of waiting.values) if (value === null) entries.delete(key);
 			let size = 0;
-			for (const [key, value] of entries) size += key.length + value.length;
+			for (const [key, value] of entries) size += cost(key, value);
+			let full = false;
+			for (const [key, value] of waiting.values) {
+				if (value === null) continue;
+				const before = entries.get(key);
+				const next = size - (before === undefined ? 0 : cost(key, before)) + cost(key, value);
+				// Another tab may have filled it. Everything else is still written
+				if (next > MAX_KEPT) {
+					full = true;
+					continue;
+				}
+				size = next;
+				entries.set(key, value);
+			}
 			try {
-				if (size > MAX_KEPT) throw new Error('too much');
 				if (!entries.size) storage(area).removeItem(PREFIX + this.item.key);
 				else
 					storage(area).setItem(
@@ -93,8 +111,9 @@ export class Keeper {
 						JSON.stringify({ title: this.item.title, entries: [...entries] })
 					);
 			} catch {
-				this.full();
+				full = true;
 			}
+			if (full) this.full();
 		}
 		this.written();
 	}

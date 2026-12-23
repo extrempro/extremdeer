@@ -90,6 +90,22 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 - Sicherungen auf ein anderes Gerät legen und das Wiederherstellen einmal im Jahr üben.
 - Prüfung nach größeren Änderungen wiederholen.
 
+## Nachprüfung 0.11.0
+
+Berührt: Auslieferung der Inhalte, neue Skripte darin, Paketdateien. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz mit präparierten Inhalten im Browser, nur lokal. Keine Funde der Stufe hoch: kein Ausbruch, kein HTML aus Werten oder Titeln, kein Lesen oder Ändern gespeicherter Werte anderer Inhalte.
+
+| # | Fund (vor der Veröffentlichung) | Schwere | Bezug | Stand |
+|---|---|---|---|---|
+| P1 | Zwei präparierte Inhalte konnten mit Steuerzeichen den ganzen Platz des Browsers belegen; andere speicherten dann nichts mehr | mittel | V15 | behoben vor 0.11.0: gezählt wird, was wirklich geschrieben wird, `kept.test.ts`. Rund zehn volle Inhalte füllen ihn weiterhin |
+| P2 | Seiten mit einer XML-Zeile vor dem Doctype erschienen nach alten Darstellungsregeln; ungewöhnliche Kommentare verschoben das Skript | mittel | V1 | behoben vor 0.11.0, `keeper.test.ts` |
+| P3 | Folgte man in einem Inhalt einem Link auf einen anderen, sah dieser die Werte des ersten | niedrig | V8 | behoben vor 0.11.0, `keeper.test.ts` |
+| P4 | Passte eine Änderung nicht mehr hinein, gingen auch andere verloren | niedrig | V2 | behoben vor 0.11.0, `kept.test.ts` |
+| P5 | Werte, die ein Werkzeug erst beim Verlassen der Seite speichert, gehen verloren | niedrig | V2 | bekannte Grenze, siehe [spec.md](spec.md) |
+
+Ohne Fund geprüft: Meldungen aus verschachtelten Rahmen, falsche Schlüssel und Typen, Flut großer und kleiner Meldungen, Löschen während geschrieben wird, Länge und Zwischenspeicher der Auslieferung, offene Dateien nach abgebrochenen Anfragen, präparierte Seitenanfänge gegen die Erkennung.
+
+Nicht geprüft: Firefox und Safari, echte Handys.
+
 ## Nachprüfung 0.10.0
 
 Berührt: Zuordnung der Anfragen zu den Bereichen, Schutz-Kopffelder, Einrichtung, Container. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz mit einer Adresse und eine mit drei, mit präparierten Inhalten im Browser, nur lokal. Keine Funde der Stufe hoch oder mittel. Kein Weg gefunden, auf dem ein Inhalt Portal oder Verwaltung liest oder ändert oder ohne Sandbox ausgeliefert wird.

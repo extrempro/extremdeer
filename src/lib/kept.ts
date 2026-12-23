@@ -9,5 +9,9 @@ export const AREAS: Area[] = ['local', 'session'];
 /** Name of the frame, which is all the content can read before its own scripts start */
 export const FRAME_NAME = 'extremdeer:';
 
-/** Characters one item may store in each area */
+/**
+ * How much one item may store in each area. Counted the way it is written down, because
+ * characters such as line breaks need more room there (src/lib/server/keeper.ts does the same).
+ */
 export const MAX_KEPT = 500_000;
+export const cost = (key: string, value: string): number => JSON.stringify([key, value]).length;

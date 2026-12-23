@@ -14,6 +14,10 @@ describe('keeperPlace', () => {
 		['\ufeff<!DOCTYPE html>\n<!-- <head> <script> -->\n<HTML data-x="a>b">\n', '<body>'],
 		['<meta name="a" content=\'>\'>', '<style>'],
 		['', '<p>nur Text'],
+		['<?xml version="1.0"?>\n<!DOCTYPE html><html xmlns="x">', '<body>'],
+		['<!DOCTYPE html><!-->', '<script>var a="-->";</script>'],
+		['<!-- a --!>', '<p title="x --> y">'],
+		["<html data-a=it's data-b = '>' c>", "<body class='x'>"],
 		['', '<header>'],
 		['', '<htmlx>'],
 		['', '<!-- offen <script>'],
@@ -22,7 +26,18 @@ describe('keeperPlace', () => {
 	])('%s | %s', (before, after) => expect(cut(before + after)).toBe(before));
 	it('is quick with hostile files', () => {
 		const began = performance.now();
-		for (const part of ['<!--', '<html "', '<meta ', "<title>'", ' ', '<!-- -->', '<head>'])
+		for (const part of [
+			'<!--',
+			'<html "',
+			'<meta ',
+			"<title>'",
+			'<html =""',
+			'<html =""=""=',
+			'<?',
+			' ',
+			'<!-- -->',
+			'<head>'
+		])
 			keeperPlace(Buffer.from(part.repeat(16384).slice(0, 16384)));
 		expect(performance.now() - began).toBeLessThan(500);
 	});
@@ -30,12 +45,13 @@ describe('keeperPlace', () => {
 
 describe('the stand-in for the storage', () => {
 	type Sent = { type: string; area: string; key: string | null; value: string | null };
-	function page(name = '', alone = false) {
+	function page(name = '', alone = false, path = '/i/abc/seite.html') {
 		const sent: Sent[] = [];
 		const listeners: Record<string, (event: object) => void> = {};
 		const window: Record<string, unknown> = {
 			document: { currentScript: { remove() {} } },
 			Storage: class {},
+			location: { pathname: path },
 			DOMException,
 			queueMicrotask,
 			addEventListener: (type: string, run: (event: object) => void) => (listeners[type] = run)
@@ -87,7 +103,7 @@ describe('the stand-in for the storage', () => {
 	});
 
 	it('starts with what the portal kept and hands it on to the next page', async () => {
-		const first = page(`${FRAME_NAME}{"local":[["a","1"]],"session":[["s","2"]]}`);
+		const first = page(`${FRAME_NAME}{"item":"abc","local":[["a","1"]],"session":[["s","2"]]}`);
 		expect(first.run('localStorage.a + sessionStorage.s + name')).toBe('12');
 		first.run('localStorage.a = 5');
 		first.run("name = 'eigener'");
@@ -99,15 +115,35 @@ describe('the stand-in for the storage', () => {
 		expect(page('meins').window.name).toBe('meins');
 	});
 
+	it('gives nothing to another item a link leads to, and takes nothing from it', async () => {
+		const other = page(`${FRAME_NAME}{"item":"abc","local":[["a","1"]]}`, false, '/i/xyz/');
+		expect(other.run('localStorage.length')).toBe(0);
+		other.run('localStorage.b = 2');
+		await Promise.resolve();
+		expect(other.run('localStorage.b')).toBe('2');
+		expect(other.sent).toEqual([]);
+		expect(other.real.name).not.toContain('"b"');
+	});
+
+	it('knows what the content adds to Storage.prototype', () => {
+		expect(
+			page()
+				.run(`Storage.prototype.setObj = function (k, v) { this.setItem(k, JSON.stringify(v)); };
+			localStorage.setObj('o', { a: 1 }); localStorage.o`)
+		).toBe('{"a":1}');
+	});
+
 	it('says when it is full, and works alone', () => {
 		const { run, listeners, window } = page();
 		const fill = (n: number) => `localStorage.setItem('a', 'x'.repeat(${n}))`;
-		run(fill(MAX_KEPT - 1));
+		run(fill(MAX_KEPT - 10));
 		expect(() => run(fill(MAX_KEPT))).toThrow('voll');
 		run(fill(10));
 		listeners.message({ source: window.parent, data: { type: 'full' } });
 		expect(() => run(fill(11))).toThrow('voll');
 		run(fill(9));
+		run("localStorage.removeItem('a')");
+		run(fill(50));
 		const alone = page('', true);
 		alone.run('localStorage.a = 1');
 		expect(alone.run('localStorage.a')).toBe('1');

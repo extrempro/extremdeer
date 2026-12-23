@@ -98,7 +98,11 @@
 		remembered = null;
 	}, PAUSE);
 	const scrolled = throttled(({ part, y }: { part: string; y: number }) => {
-		sessionStorage.setItem(KEY, JSON.stringify({ at: base + place.path, part, y }));
+		try {
+			sessionStorage.setItem(KEY, JSON.stringify({ at: base + place.path, part, y }));
+		} catch {
+			// Full or blocked: then a reload starts at the top
+		}
 	}, PAUSE);
 
 	function receive(event: MessageEvent) {

@@ -11,9 +11,12 @@ import { AREAS, FRAME_NAME, MAX_KEPT } from '../kept.ts';
  */
 const SCRIPT = `(function () {
 	document.currentScript.remove();
-	var mark = ${JSON.stringify(FRAME_NAME)}, start = null, full = false, all = {};
+	var mark = ${JSON.stringify(FRAME_NAME)}, start = null, full = false, all = {}, alone = parent === window;
+	var cost = function (key, value) { return JSON.stringify([key, value]).length; };
 	if (String(name).indexOf(mark) === 0) {
 		try { start = JSON.parse(name.slice(mark.length)); } catch (e) { start = {}; }
+		// A link led to another item: these values are not for it, and its own not for the first
+		if (location.pathname.indexOf('/i/' + start.item + '/') !== 0) { start = {}; alone = true; }
 	}
 	// The content sees a name of its own, empty at first as usual
 	var real = Object.getOwnPropertyDescriptor(window, 'name'), shown = start ? '' : name;
@@ -24,11 +27,11 @@ const SCRIPT = `(function () {
 	});
 	var soon = false;
 	var carry = function () {
-		if (soon) return;
+		if (soon || alone) return;
 		soon = true;
 		queueMicrotask(function () {
 			soon = false;
-			var now = {};
+			var now = { item: start && start.item };
 			for (var area in all) now[area] = Array.from(all[area]);
 			real.set.call(window, mark + JSON.stringify(now));
 		});
@@ -36,18 +39,18 @@ const SCRIPT = `(function () {
 	var make = function (area) {
 		var data = all[area] = new Map((start && start[area]) || []);
 		var size = 0;
-		data.forEach(function (value, key) { size += key.length + value.length; });
+		data.forEach(function (value, key) { size += cost(key, value); });
 		var send = function (key, value) {
 			carry();
-			if (parent !== window) parent.postMessage({ type: 'store', area: area, key: key, value: value }, '*');
+			if (!alone) parent.postMessage({ type: 'store', area: area, key: key, value: value }, '*');
 		};
 		var methods = {
 			getItem: function (key) { key = String(key); return data.has(key) ? data.get(key) : null; },
 			setItem: function (key, value) {
 				key = String(key); value = String(value);
-				var before = data.has(key) ? key.length + data.get(key).length : 0;
+				var before = data.has(key) ? cost(key, data.get(key)) : 0;
 				if (before && data.get(key) === value) return;
-				var after = size - before + key.length + value.length;
+				var after = size - before + cost(key, value);
 				if (after > ${MAX_KEPT} || (full && after > size)) throw new DOMException('Der Speicher ist voll.', 'QuotaExceededError');
 				size = after;
 				data.set(key, value);
@@ -56,11 +59,12 @@ const SCRIPT = `(function () {
 			removeItem: function (key) {
 				key = String(key);
 				if (!data.has(key)) return;
-				size -= key.length + data.get(key).length;
+				size -= cost(key, data.get(key));
+				full = false;
 				data.delete(key);
 				send(key, null);
 			},
-			clear: function () { data.clear(); size = 0; send(null, null); },
+			clear: function () { data.clear(); size = 0; full = false; send(null, null); },
 			key: function (index) { var keys = Array.from(data.keys()); return index in keys ? keys[index] : null; }
 		};
 		var own = function (key) { return typeof key === 'string' && !(key in methods) && key !== 'length' && data.has(key); };
@@ -69,12 +73,13 @@ const SCRIPT = `(function () {
 				if (key === 'length') return data.size;
 				if (Object.prototype.hasOwnProperty.call(methods, key)) return methods[key];
 				if (own(key)) return data.get(key);
-				return key === Symbol.toStringTag ? 'Storage' : Object.prototype[key];
+				// Whatever the content has added to Storage.prototype
+				return key in target ? target[key] : key === Symbol.toStringTag ? 'Storage' : undefined;
 			},
 			set: function (target, key, value) { methods.setItem(key, value); return true; },
 			defineProperty: function (target, key, how) { methods.setItem(key, how.value); return true; },
 			deleteProperty: function (target, key) { methods.removeItem(key); return true; },
-			has: function (target, key) { return own(key) || key === 'length' || key in methods || key in Object.prototype; },
+			has: function (target, key) { return own(key) || key === 'length' || key in methods || key in target; },
 			ownKeys: function () { return Array.from(data.keys()); },
 			getOwnPropertyDescriptor: function (target, key) {
 				if (own(key)) return { value: data.get(key), writable: true, enumerable: true, configurable: true };
@@ -93,7 +98,7 @@ export const KEEPER = `<script>${SCRIPT.replace(/\n\t*/g, '\n')}</script>`;
 
 /** Something that may stand in front of our script: nothing of it runs or is shown */
 const HEAD_START =
-	/^(?:\s+|<!--[^]*?-->|<!doctype[^>]*>|<(?:html|head)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^'">])*>|<title(?=[\s>])[^>]*>[^<]*<\/title\s*>|<meta(?=[\s/>])(?:"[^"]*"|'[^']*'|[^'">])*>)/i;
+	/^(?:\s+|<!--(?:-?>|[^]*?--!?>)|<\?[^>]*>|<!doctype[^>]*>|<(?:html|head|meta)(?=[\s/>])(?:=\s*(?:"[^"]*"|'[^']*')|=(?!\s*["'])|[^>=])*>|<title(?=[\s>])[^>]*>[^<]*<\/title\s*>)/i;
 /** The content may forbid scripts from there on */
 const POLICY = /^<meta[^>]*content-security-policy/i;
 

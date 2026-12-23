@@ -34,11 +34,11 @@ it('keeps what an item stores, apart from others', () => {
 	b.take(set('x', '9'));
 	a.write();
 	b.write();
-	expect(given('a')).toEqual({ local: [['y', '2']], session: [['s', '3']] });
-	expect(given('b')).toEqual({ local: [['x', '9']], session: [] });
+	expect(given('a')).toEqual({ item: 'a', local: [['y', '2']], session: [['s', '3']] });
+	expect(given('b')).toEqual({ item: 'b', local: [['x', '9']], session: [] });
 	expect(listKept().map((k) => k.title)).toEqual(['Titel a', 'Titel b']);
 	forget('a');
-	expect(given('a')).toEqual({ local: [], session: [] });
+	expect(given('a')).toEqual({ item: 'a', local: [], session: [] });
 	expect(listKept().map((k) => k.item)).toEqual(['b']);
 	b.take(set(null, null));
 	b.write();
@@ -67,22 +67,30 @@ it('takes nothing else and not too much', () => {
 		{ area: 'local', key: 1, value: 'x' },
 		{ area: 'local', key: 'x', value: {} },
 		{ area: 'local', key: 'x' },
-		{ area: 'constructor', key: 'x', value: 'x' },
-		set('x', 'x'.repeat(MAX_KEPT + 10))
+		{ area: 'constructor', key: 'x', value: 'x' }
 	])
 		keeper.take(odd);
 	keeper.write();
 	expect(listKept()).toEqual([]);
 	expect(full).not.toHaveBeenCalled();
 
-	keeper.take(set('x', 'x'.repeat(MAX_KEPT - 1)));
-	keeper.take(set('y', 'yy'));
+	keeper.take(set('y', 'x'.repeat(MAX_KEPT - 100)));
+	keeper.take(set('x', 'x'.repeat(200)));
+	keeper.take(set('z', 'passt'));
 	keeper.write();
 	expect(full).toHaveBeenCalledOnce();
-	for (let n = 0; n < 10_001; n++) keeper.take(set('x', String(n)));
-	expect(full).toHaveBeenCalledTimes(2);
+	expect(given('a').local.map(([key]) => key)).toEqual(['y', 'z']);
+	// Counted as it is written down
+	keeper.take(set('z', '\u0001'.repeat(MAX_KEPT / 5)));
+	keeper.take(set('y', null));
 	keeper.write();
-	expect(given('a').local).toEqual([['x', '9999']]);
+	expect(full).toHaveBeenCalledTimes(2);
+	keeper.take(set(null, null));
+	keeper.take(set('riesig', 'x'.repeat(2 * MAX_KEPT)));
+	for (let n = 0; n < 10_001; n++) keeper.take(set('x', String(n)));
+	expect(full).toHaveBeenCalledTimes(3);
+	keeper.write();
+	expect(given('a').local).toEqual([['x', '10000']]);
 });
 
 it('starts empty when the stored text is broken or storage is blocked', () => {
