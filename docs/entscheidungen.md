@@ -2,6 +2,16 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.6.0 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| Links nur mit `https` und ohne Zugangsdaten | Vorgabe. Alle Leser sehen die Adresse. |
+| Die App ruft Ziele nie ab | Sonst ließe sich der Server auf interne Systeme lenken. Folge: keine Prüfung auf tote Links, die Suche kennt nur Titel, Beschreibung und Adresse. |
+| Immer neuer Tab, nie eingebettet | Viele Seiten verbieten das Einbetten, und die Abschottung bliebe nicht so streng. |
+| Zusätzliche Spalte statt neuer Art in der Tabelle | Die bestehende Tabelle bleibt unangetastet, das Update kann nichts verlieren. |
+| Keine Fassungen für Links | Eine Adresse ist eine Zeile. Die vorige steht im Protokoll. |
+
 ## 0.5.0 – 23.12.2026
 
 | Entscheidung | Grund |

@@ -648,6 +648,15 @@ mark {
 	display: inline-block;
 }
 
+/* Where a link leads, close to its title */
+.list .sub {
+	padding-bottom: var(--gap-2);
+}
+
+.list div:has(> .sub) .title {
+	padding-bottom: 0;
+}
+
 .list .title {
 	text-decoration-line: none;
 }

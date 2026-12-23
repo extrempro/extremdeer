@@ -10,14 +10,19 @@ export const load: PageServerLoad = ({ url }) => {
 	const store = library();
 	const id = toId(url.searchParams.get('inhalt'));
 	const item = id ? store.item(id) : null;
-	if (id && (!item || item.trashed)) error(404, 'Nicht gefunden');
+	if (id && (!item || item.trashed || item.url !== null)) error(404, 'Nicht gefunden');
 	const folders = store.folders();
 	const wanted = toId(url.searchParams.get('ordner'));
 	return {
 		item,
 		folders,
 		folder: folders.some((f) => f.id === wanted) ? wanted : null,
-		limits: { upload: LIMITS.upload, title: LIMITS.title, description: LIMITS.description }
+		limits: {
+			upload: LIMITS.upload,
+			title: LIMITS.title,
+			description: LIMITS.description,
+			url: LIMITS.url
+		}
 	};
 };
 

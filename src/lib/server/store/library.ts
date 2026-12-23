@@ -14,16 +14,21 @@ import { search, type Result } from './finder.ts';
 import { Problem } from './problem.ts';
 import { cleanEmoji, cleanText } from './text.ts';
 import { extension, typeOf } from './types.ts';
+import { cleanUrl } from './url.ts';
 import { cleanPath, dropOuterFolder, listZip, unpack } from './zip.ts';
 
 export type Folder = { id: number; parent: number | null; name: string };
+/** What the list shows: uploaded content or a link to another page */
+export type ItemKind = Kind | 'link';
+/** A link has a `url`, but no version: then version and size are 0, token and fileName empty */
 export type Item = {
 	id: number;
 	key: string;
 	folder: number | null;
 	title: string;
 	description: string;
-	kind: Kind;
+	kind: ItemKind;
+	url: string | null;
 	emoji: string;
 	color: number;
 	live: boolean;
@@ -56,10 +61,12 @@ export type Properties = {
 /** What everybody may see. No names, file names, folders or preview addresses in here. */
 export type LiveItem = Pick<
 	Item,
-	'key' | 'title' | 'description' | 'kind' | 'emoji' | 'color' | 'updated'
+	'key' | 'title' | 'description' | 'kind' | 'url' | 'emoji' | 'color' | 'updated'
 >;
 export type StoredFile = { disk: string; type: string; size: number; tag: string };
 
+/** The column `kind` only means something for uploaded content */
+const KIND_OF = "CASE WHEN i.url IS NULL THEN i.kind ELSE 'link' END AS kind";
 const KINDS: Kind[] = ['handbuch', 'werkzeug', 'doku'];
 const DAY = 24 * 60 * 60 * 1000;
 const strict = new TextDecoder('utf-8', { fatal: true });
@@ -67,7 +74,17 @@ const strict = new TextDecoder('utf-8', { fatal: true });
 /** Random and not guessable; content links work without a sign-in */
 const newToken = (): string => randomBytes(16).toString('hex');
 
-export const readProperties = (form: { get(name: string): unknown }): Properties => {
+type Form = { get(name: string): unknown };
+export type LinkProperties = Omit<Properties, 'kind'> & { url: string };
+
+export const readLink = (form: Form): LinkProperties => {
+	const { title, description, emoji, color } = readProperties({
+		get: (name) => (name === 'kind' ? 'doku' : form.get(name))
+	});
+	return { title, description, emoji, color, url: cleanUrl(form.get('url')) };
+};
+
+export const readProperties = (form: Form): Properties => {
 	const kind = form.get('kind') as Kind;
 	if (!KINDS.includes(kind)) throw new Problem('Wähle eine Art.');
 	const color = Number(form.get('color') ?? 0);
@@ -193,9 +210,10 @@ export class Library {
 	// --- Items -------------------------------------------------------------
 
 	private readonly select = `
-		SELECT i.id, i.key, i.folder_id AS folder, i.title, i.description, i.kind, i.emoji, i.color, i.live,
-			i.updated_at AS updated, i.trashed_at AS trashed, v.number AS version, v.id AS versionId, v.token, v.file_name AS fileName, v.size
-		FROM item i JOIN version v ON v.id = i.version_id`;
+		SELECT i.id, i.key, i.folder_id AS folder, i.title, i.description, ${KIND_OF}, i.url, i.emoji, i.color, i.live,
+			i.updated_at AS updated, i.trashed_at AS trashed, ifnull(v.number, 0) AS version, ifnull(v.id, 0) AS versionId,
+			ifnull(v.token, '') AS token, ifnull(v.file_name, '') AS fileName, ifnull(v.size, 0) AS size
+		FROM item i LEFT JOIN version v ON v.id = i.version_id`;
 
 	private toItem(row: Record<string, unknown>): Item {
 		return { ...row, live: row.live === 1 } as Item;
@@ -239,6 +257,7 @@ export class Library {
 
 	update(id: number, values: Properties, actor: string): void {
 		const [item] = this.pick([id]);
+		if (item.url !== null) throw new Problem('Das ist ein Link, keine Datei.');
 		transaction(this.db, () => {
 			this.db
 				.prepare(
@@ -251,6 +270,62 @@ export class Library {
 					? `„${item.title}“: Eigenschaften geändert`
 					: `„${item.title}“ in „${values.title}“ umbenannt`
 			);
+		});
+	}
+
+	/** An entry that leads to another page. The server itself never opens the address. */
+	createLink(values: LinkProperties, folder: number | null, live: boolean, actor: string): number {
+		this.folder(folder);
+		return transaction(this.db, () => {
+			const now = new Date().toISOString();
+			const { lastInsertRowid } = this.db
+				.prepare(
+					`INSERT INTO item (key, folder_id, title, description, kind, url, emoji, color, live, created_at, updated_at)
+					VALUES (?, ?, ?, ?, 'doku', ?, ?, ?, ?, ?, ?)`
+				)
+				.run(
+					newToken().slice(0, 20),
+					folder,
+					values.title,
+					values.description,
+					values.url,
+					values.emoji,
+					values.color,
+					live ? 1 : 0,
+					now,
+					now
+				);
+			this.note(
+				actor,
+				`„${values.title}“: Link auf ${values.url} eingetragen, ${live ? 'veröffentlicht' : 'als Entwurf'}`
+			);
+			return Number(lastInsertRowid);
+		});
+	}
+
+	updateLink(id: number, values: LinkProperties, actor: string): void {
+		const [item] = this.pick([id]);
+		if (item.url === null) throw new Problem('Das ist eine Datei, kein Link.');
+		transaction(this.db, () => {
+			const moved = item.url !== values.url;
+			this.db
+				.prepare(
+					'UPDATE item SET title = ?, description = ?, url = ?, emoji = ?, color = ?, updated_at = ? WHERE id = ?'
+				)
+				.run(
+					values.title,
+					values.description,
+					values.url,
+					values.emoji,
+					values.color,
+					moved ? new Date().toISOString() : item.updated,
+					id
+				);
+			if (moved)
+				this.note(actor, `„${item.title}“: Adresse von ${item.url} auf ${values.url} geändert`);
+			if (item.title !== values.title)
+				this.note(actor, `„${item.title}“ in „${values.title}“ umbenannt`);
+			else if (!moved) this.note(actor, `„${item.title}“: Eigenschaften geändert`);
 		});
 	}
 
@@ -500,6 +575,7 @@ export class Library {
 		if (!first || (first !== report.start && !report.starts.includes(first)))
 			throw new Problem('Wähle die Startseite.');
 		const old = 'item' in target ? this.pick([target.item])[0] : null;
+		if (old && old.url !== null) throw new Problem('Ein Link hat keine Fassungen.');
 		if ('folder' in target) this.folder(target.folder);
 
 		const removed: string[] = [];
@@ -614,7 +690,7 @@ export class Library {
 	// --- Portal --------------------------------------------------------------
 
 	private readonly selectLive = `
-		SELECT i.key, i.title, i.description, i.kind, i.emoji, i.color, i.updated_at AS updated
+		SELECT i.key, i.title, i.description, ${KIND_OF}, i.url, i.emoji, i.color, i.updated_at AS updated
 		FROM item i WHERE i.live = 1 AND i.trashed_at IS NULL`;
 
 	live(): LiveItem[] {

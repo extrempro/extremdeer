@@ -18,6 +18,7 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 | Ablage | Dateien liegen unter Nummern, Pfade aus dem ZIP erreichen nie das Dateisystem | `library.test.ts` |
 | Entwürfe und Papierkorb | unter der öffentlichen Kennung nicht erreichbar | `library.test.ts`, `verwaltung.spec.ts` |
 | Portal | gibt keine Namen, Dateinamen, Ordner und Vorschau-Kennungen heraus; Links aus Inhalten nur als Text; Original nur als Download | `library.test.ts`, `portal.spec.ts` |
+| Eingetragene Links | nur `https`, ohne Zugangsdaten, ohne unsichtbare Zeichen; geprüft auf dem Server; öffnen ohne Herkunft und ohne Zugriff auf das Portal; der Server ruft sie nie ab | `url.test.ts`, `links.spec.ts` |
 | Suche | nur Veröffentlichtes in der aktuellen Fassung; Eingabe höchstens 100 Zeichen und 8 Wörter, als Parameter an die Datenbank; Ausgabe nur als Text | `search.test.ts`, `library.test.ts`, `suche.spec.ts` |
 | Markdown | wird nur auf der Inhalte-Adresse und in der Sandbox als HTML ausgeliefert, höchstens 256 KB je Datei, begrenzte Verschachtelung | `markdown.test.ts`, `portal.spec.ts` |
 | Änderungen | Anmeldename, Herkunft und Größe werden zentral geprüft, jede Änderung steht im Protokoll | `hooks.server.ts`, `verwaltung.spec.ts` |
@@ -74,6 +75,10 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 - Der Port der App darf nur für den Proxy erreichbar sein.
 - Sicherungen auf ein anderes Gerät legen und das Wiederherstellen einmal im Jahr üben.
 - Prüfung nach größeren Änderungen wiederholen.
+
+## Nachprüfung 0.6.0
+
+NACHPRUEFUNG
 
 ## Nachprüfung 0.5.0
 

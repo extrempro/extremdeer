@@ -2,7 +2,7 @@ import { cut } from './store/text.ts';
 import type { LiveItem } from './store/library.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
-export const KINDS = ['handbuch', 'werkzeug', 'doku'] as const;
+export const KINDS = ['handbuch', 'werkzeug', 'doku', 'link'] as const;
 export const AGES = { monat: 30, jahr: 365 } as const;
 export const ORDERS = ['treffer', 'titel', 'neu'] as const;
 

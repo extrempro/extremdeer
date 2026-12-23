@@ -1,7 +1,7 @@
-import type { Kind } from '#lib/server/store/inspect.ts';
+import type { ItemKind } from '#lib/server/store/library.ts';
 
-/** Where readers find an item: tools as a page of their own, everything else in the portal. */
+/** Where readers find an item: a link at its own address, tools as a page of their own, the rest in the portal. */
 export const publicAddress = (
 	{ portal, content }: { portal: string; content: string },
-	{ key, kind }: { key: string; kind: Kind }
-): string => (kind === 'werkzeug' ? `${content}/i/${key}/` : `${portal}/lesen/${key}`);
+	{ key, kind, url }: { key: string; kind: ItemKind; url: string | null }
+): string => url ?? (kind === 'werkzeug' ? `${content}/i/${key}/` : `${portal}/lesen/${key}`);

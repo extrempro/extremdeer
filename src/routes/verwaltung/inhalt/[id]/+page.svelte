@@ -16,6 +16,7 @@
 		title: item.title,
 		description: item.description,
 		kind: item.kind,
+		...(item.url !== null && { url: item.url }),
 		emoji: item.emoji,
 		color: item.color
 	});
@@ -66,17 +67,26 @@
 	</p>
 {:else}
 	<p>
-		{#if item.live}<strong class="ok">Im Portal</strong> <span class="muted">unter {address}</span>
+		{#if item.live}<strong class="ok">Im Portal</strong>
+			<span class="muted">{item.url === null ? 'unter' : 'führt zu'} {address}</span>
 		{:else}<strong class="warn">Entwurf</strong>
 			<span class="muted">Nur hier in der Verwaltung zu sehen.</span>{/if}
 	</p>
 	<div class="buttons">
-		<a class="btn" href="{data.content}/i/{item.token}/" target="_blank" rel="noopener external">
+		<a
+			class="btn"
+			href={item.url ?? `${data.content}/i/${item.token}/`}
+			target="_blank"
+			rel="noopener noreferrer external"
+		>
 			Ansehen
 		</a>
-		<a class="btn" href="{resolve('/verwaltung/hochladen')}?inhalt={item.id}">
-			Neue Fassung hochladen
-		</a>
+		{#if item.url === null}<a
+				class="btn"
+				href="{resolve('/verwaltung/hochladen')}?inhalt={item.id}"
+			>
+				Neue Fassung hochladen
+			</a>{/if}
 		{#if item.live}<button class="btn" onclick={() => copy(address, 'Link kopiert.')}>
 				Link kopieren
 			</button>{/if}
@@ -103,53 +113,54 @@
 	</section>
 {/if}
 
-<section aria-labelledby="versions">
-	<h2 id="versions">Fassungen</h2>
-	<p class="muted">Die letzten {data.limits.versions} bleiben erhalten.</p>
-	<ul class="versions">
-		{#each data.versions as version (version.id)}
-			<li>
-				<div>
-					<strong>Fassung {version.number}</strong>{#if version.current}&nbsp;<span class="ok">
-							aktuell
-						</span>{/if}
-					<span class="sub">{formatMoment(version.at)}, {version.by}</span>
-					<span class="sub">{version.fileName}, {formatSize(version.size)}</span>
-				</div>
-				<div class="buttons">
-					{#if !item.trashed}
+{#if item.url === null}<section aria-labelledby="versions">
+		<h2 id="versions">Fassungen</h2>
+		<p class="muted">Die letzten {data.limits.versions} bleiben erhalten.</p>
+		<ul class="versions">
+			{#each data.versions as version (version.id)}
+				<li>
+					<div>
+						<strong>Fassung {version.number}</strong>{#if version.current}&nbsp;<span class="ok">
+								aktuell
+							</span>{/if}
+						<span class="sub">{formatMoment(version.at)}, {version.by}</span>
+						<span class="sub">{version.fileName}, {formatSize(version.size)}</span>
+					</div>
+					<div class="buttons">
+						{#if !item.trashed}
+							<a
+								class="btn"
+								href="{data.content}/i/{version.token}/"
+								target="_blank"
+								rel="noopener external"
+								aria-label="Fassung {version.number} ansehen"
+							>
+								Ansehen
+							</a>
+						{/if}
 						<a
 							class="btn"
-							href="{data.content}/i/{version.token}/"
-							target="_blank"
-							rel="noopener external"
-							aria-label="Fassung {version.number} ansehen"
+							href={resolve('/verwaltung/original/[version]', { version: String(version.id) })}
+							data-sveltekit-reload
+							aria-label="Fassung {version.number} herunterladen"
 						>
-							Ansehen
+							Herunterladen
 						</a>
-					{/if}
-					<a
-						class="btn"
-						href={resolve('/verwaltung/original/[version]', { version: String(version.id) })}
-						data-sveltekit-reload
-						aria-label="Fassung {version.number} herunterladen"
-					>
-						Herunterladen
-					</a>
-					{#if !version.current && !item.trashed}
-						<button
-							class="btn"
-							aria-label="Fassung {version.number} wiederherstellen"
-							onclick={() => (back = version)}
-						>
-							Wiederherstellen
-						</button>
-					{/if}
-				</div>
-			</li>
-		{/each}
-	</ul>
-</section>
+						{#if !version.current && !item.trashed}
+							<button
+								class="btn"
+								aria-label="Fassung {version.number} wiederherstellen"
+								onclick={() => (back = version)}
+							>
+								Wiederherstellen
+							</button>
+						{/if}
+					</div>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
 
 {#if remove}
 	<Dialog

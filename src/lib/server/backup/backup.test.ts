@@ -91,6 +91,8 @@ describe('backup and restore', () => {
 	it('brings everything back, while the app keeps working', async () => {
 		const id = await add('A', '<p>eins</p>');
 		await lib.stage(new Blob(['offen']).stream() as ReadableStream<Uint8Array>, 'b.html', ME);
+		const link = { title: 'L', description: '', emoji: '', color: 0, url: 'https://example.com/' };
+		lib.createLink(link, null, true, ME);
 		const made = await backup(data, target, PASSWORD);
 		expect(made.files).toBe(2);
 		expect(readdirSync(target)).toEqual([made.name]);
@@ -105,7 +107,7 @@ describe('backup and restore', () => {
 		const { old, files } = await restore(data, join(target, made.name), PASSWORD);
 		expect(files).toBe(2);
 		lib = new Library(data);
-		expect(lib.live().map((i) => i.title)).toEqual(['A']);
+		expect(lib.live().map((i) => i.title)).toEqual(['A', 'L']);
 		expect(textOf(lib, 'A')).toBe('<p>eins</p>');
 		expect(lib.search('eins').hits).toHaveLength(1);
 		// The state from before is still there

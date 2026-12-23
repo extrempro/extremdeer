@@ -12,6 +12,8 @@ export const LIMITS = {
 	form: 256 * 1024,
 	title: 120,
 	description: 300,
+	/** address of a link */
+	url: 2000,
 	folderName: 80,
 	folders: 500,
 	folderDepth: 6,

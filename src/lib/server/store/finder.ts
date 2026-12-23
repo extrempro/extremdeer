@@ -8,6 +8,8 @@ export type Hit = {
 	key: string;
 	title: Part[];
 	description: Part[];
+	/** of a link, without https:// */
+	address: Part[] | null;
 	place: { path: string; anchor: string; heading: Part[]; text: Part[] } | null;
 };
 export type Result = {
@@ -21,7 +23,7 @@ type FoundSection = { id: number; token: string; found: number[]; score: number 
 const MAX_GUESSES = 2;
 
 /**
- * Every word must stand somewhere in the item: title, description or text. Best
+ * Every word must stand somewhere in the item: title, description, address or text. Best
  * first. Looks only at what is published, in the version that is current.
  */
 export function search(db: DatabaseSync, query: string, titleOnly = false): Result {
@@ -29,12 +31,21 @@ export function search(db: DatabaseSync, query: string, titleOnly = false): Resu
 	if (!words.length) return { hits: [], instead: [] };
 	const items = db
 		.prepare(
-			'SELECT i.key, i.title, i.description, v.token FROM item i JOIN version v ON v.id = i.version_id WHERE i.live = 1 AND i.trashed_at IS NULL'
+			"SELECT i.key, i.title, i.description, i.url, ifnull(v.token, '') AS token FROM item i LEFT JOIN version v ON v.id = i.version_id WHERE i.live = 1 AND i.trashed_at IS NULL"
 		)
 		.all()
 		.map((row) => {
-			const r = row as { key: string; title: string; description: string; token: string };
-			return { ...r, inTitle: fold(r.title), about: fold(r.description) };
+			const r = row as {
+				key: string;
+				title: string;
+				description: string;
+				url: string | null;
+				token: string;
+			};
+			const address = r.url?.replace(/^https:\/\//, '') ?? null;
+			// The space keeps a word from reaching from one into the other
+			const about = fold(`${r.description} ${address ?? ''}`);
+			return { ...r, address, inTitle: fold(r.title), about };
 		});
 	let sections = titleOnly ? [] : findSections(db, words);
 	const known = (word: string, i: number) =>
@@ -82,6 +93,7 @@ export function search(db: DatabaseSync, query: string, titleOnly = false): Resu
 				key: item.key,
 				title: mark(item.title, words),
 				description: mark(item.description, words),
+				address: item.address === null ? null : mark(item.address, words),
 				place: s
 					? {
 							path: s.path,

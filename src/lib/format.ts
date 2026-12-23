@@ -15,4 +15,7 @@ export const formatSize = (bytes: number): string =>
 			? `${number.format(bytes / 1024)} KB`
 			: `${number.format(bytes / 1024 / 1024)} MB`;
 
-export const KIND = { handbuch: 'Handbuch', werkzeug: 'Werkzeug', doku: 'Doku' } as const;
+export const FILE_KIND = { handbuch: 'Handbuch', werkzeug: 'Werkzeug', doku: 'Doku' } as const;
+export const KIND = { ...FILE_KIND, link: 'Link' } as const;
+/** Where a link leads, short enough for a list */
+export const hostOf = (url: string): string => new URL(url).host;

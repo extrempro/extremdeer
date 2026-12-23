@@ -1,6 +1,6 @@
 # extremdeer – Spezifikation
 
-Stand: Version 0.5.0 · 23.12.2026
+Stand: Version 0.6.0 · 23.12.2026
 
 Kennzeichnung: **Muss** – entschieden · **Vorschlag** – noch nicht bestätigt · **Zurückgestellt** – später · **[OFFEN]** – zu entscheiden.
 
@@ -62,6 +62,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Umgesetzt in 0.3.0** Liste im Terminal-Stil mit Titel, Beschreibung, Art, Datum, Titelfarbe und optionalem Emoji; keine Kategorien
 - **Umgesetzt in 0.4.0** Suche über Titel, Beschreibung und Text der Kapitel, beim Tippen. Alle Wörter müssen vorkommen, Wortteile zählen, „ü“ gleich „ue“, Wortfolge in Anführungszeichen, ein Tippfehler wird verziehen und genannt. Der Treffer führt zur Überschrift. Text, den erst ein Skript erzeugt, findet sie nicht
 - **Umgesetzt in 0.5.0** Eine teure Suche hält andere nicht auf; bei Überlastung bittet die Seite um Geduld
+- **Umgesetzt in 0.6.0** Links öffnen in einem neuen Tab, der Zielrechner steht unter dem Titel; die App ruft das Ziel nie ab
 - **Umgesetzt in 0.4.0** Filter (eingeklappt): Art, Alter, Reihenfolge, nur in Titeln
 - **Umgesetzt in 0.4.0** Pfeiltasten gehen durch die Titel, Enter öffnet
 - **Umgesetzt in 0.3.0** Lesen im Portal (`/lesen/<Kennung>`) oder als eigene Seite; Werkzeuge öffnen als eigene Seite in einem neuen Tab. Link kopieren, Original herunterladen
@@ -77,6 +78,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Muss** Hochladen von ZIP, HTML oder Markdown, höchstens 100 MB, entpackt 400 MB und 5.000 Dateien. Ein einzelner äußerer Ordner wird übersprungen
 - **Muss** Titel (Pflicht) und Beschreibung (optional) von Hand, nie aus der Datei übernommen; Art wird vorgeschlagen; Titelfarbe zufällig vorbelegt; Emoji optional
 - **Muss** Prüfung vor dem Veröffentlichen: Startseite, Platzhalter, Dateien und Links von fremden Adressen, Verweise ohne Ziel, Nachladen, Browser-Speicher. Hinweise halten nicht auf, Platzhalter verlangen eine Bestätigung
+- **Umgesetzt in 0.6.0** Links auf andere Seiten eintragen: nur `https`, ohne Zugangsdaten, höchstens 2.000 Zeichen; Ordner, Entwurf, Papierkorb und Protokoll wie bei Dateien, keine Fassungen
 - **Muss** Entwurf oder veröffentlicht. Entwürfe sind unter ihrer Adresse nicht erreichbar
 - **Muss** Die letzten 10 Fassungen je Inhalt mit Wiederherstellen; der Link bleibt gleich
 - **Muss** Download gibt die hochgeladene Datei unverändert zurück
@@ -117,4 +119,4 @@ Rollen und Rechte je Ordner, Mandanten, Bearbeiten im Browser, Statistik über A
 | 2 Verwaltung | Hochladen, Prüfung, Ordner, Fassungen, Papierkorb, Protokoll | Ein Handbuch lässt sich hochladen, ersetzen, zurückholen und unverändert herunterladen. | im Einsatz seit 23.12.2026 |
 | 3 Portal | Liste, Lesen, eigene Seite, Farbschemas | Am PC und bei 320 px nutzbar. Ab hier einsetzbar. | veröffentlicht, Abnahme offen |
 | 4 Suche und Effekte | Suche mit Textstellen, Filter, Effekte | Suche findet Text in Kapiteln. Effekte lassen sich abschalten. | veröffentlicht, Abnahme offen |
-| 5 Betrieb | Sicherung, Sicherheitsprüfung, Anleitung | Wiederherstellung getestet, keine offenen dringenden Funde. | gebaut, Abnahme offen |
+| 5 Betrieb | Sicherung, Sicherheitsprüfung, Anleitung | Wiederherstellung getestet, keine offenen dringenden Funde. | veröffentlicht, Abnahme offen |

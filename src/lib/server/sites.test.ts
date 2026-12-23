@@ -72,6 +72,7 @@ describe('siteForRoute', () => {
 			'/verwaltung/hochladen': 'admin',
 			'/verwaltung/hochladen/datei': 'admin',
 			'/verwaltung/inhalt/[id]': 'admin',
+			'/verwaltung/link': 'admin',
 			'/verwaltung/original/[version]': 'admin',
 			'/verwaltung/protokoll': 'admin',
 			'/verwaltung/pruefung': 'admin',
