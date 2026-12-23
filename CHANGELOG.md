@@ -4,6 +4,23 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ## Unveröffentlicht
 
+## [0.9.0] – 2026-12-23
+
+### Neu
+
+- Saubere Adressen: `/shell-handbuch/` statt einer zufälligen Kennung. Der Name kommt aus dem Titel und lässt sich in der Verwaltung ändern, auch bei Links. Bisherige Adressen und frühere Namen führen weiter
+- Die eigene Seite bleibt auf der Portal-Adresse und zeigt den Inhalt im ganzen Fenster
+- Die gelesene Seite steht in der Adresse. Neuladen, Zurück, Lesezeichen und verschickte Links führen an dieselbe Stelle
+- Knopf „Drucken“ beim Lesen
+
+### Geändert
+
+- Im Inhalt druckt Strg + P den ganzen Inhalt. Über das Menü des Browsers kommt auf der eigenen Seite nur ein Hinweis
+
+### Betrieb
+
+- Die Datenbank bekommt eine Tabelle dazu. Vor dem Update sichern: Zurück auf 0.8.0 geht es nur mit der Sicherung von vorher
+
 ## [0.8.0] – 2026-12-23
 
 ### Neu

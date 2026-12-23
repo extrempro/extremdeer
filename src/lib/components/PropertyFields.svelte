@@ -6,6 +6,8 @@
 		/** only for a link */
 		url?: string;
 		emoji: string;
+		/** name in the address of the portal */
+		slug: string;
 	};
 	const EMOJIS = '📘 📗 📕 🛠️ 💻 🖨️ 📞 📧 🌐 🔑 🔒 📅 📊 🎨 🚀 ⚡ 🔥 ⭐ ☕ 🍁 🎸 🦌 🐺 🌲'.split(
 		' '
@@ -13,17 +15,22 @@
 </script>
 
 <script lang="ts">
+	import { publicAddress } from '#lib/address.ts';
 	import { FILE_KIND } from '#lib/format.ts';
+	import { plain, slugOf } from '#lib/slug.ts';
 
 	let {
 		values = $bindable(),
 		limits,
+		portal,
 		suggested = null,
 		note = '',
 		onurl
 	}: {
 		values: Values;
-		limits: { title: number; description: number; url: number };
+		limits: { title: number; description: number; url: number; slug: number };
+		/** Origin of the portal */
+		portal: string;
 		/** What was proposed and where it comes from. A field says so until somebody changes it */
 		suggested?: { title: string; description: string; from: string } | null;
 		/** How it goes with reading the page behind the address */
@@ -34,6 +41,18 @@
 	const isSuggested = (name: 'title' | 'description') =>
 		!!suggested?.[name] && suggested[name] === values[name];
 	const uid = $props.id();
+
+	const shown = $derived(publicAddress({ portal }, { slug: plain(values.slug) || '…' }));
+
+	/** A new name follows the title until somebody writes their own */
+	let follows = $state((() => !values.slug)());
+	$effect(() => {
+		if (follows) values.slug = plain(values.title) && slugOf(values.title);
+	});
+	function tidy() {
+		values.slug = plain(values.slug);
+		follows = !values.slug;
+	}
 </script>
 
 {#if values.kind === 'link'}
@@ -77,6 +96,24 @@
 		So steht der Inhalt in der Liste. {#if isSuggested('title')}<strong>
 				Vorschlag {suggested!.from}
 			</strong>, bitte prüfen.{/if}
+	</p>
+</div>
+<div class="field">
+	<label for="{uid}-slug">Name in der Adresse</label>
+	<input
+		id="{uid}-slug"
+		name="slug"
+		maxlength={limits.slug}
+		autocomplete="off"
+		autocapitalize="none"
+		spellcheck="false"
+		aria-describedby="{uid}-slug-help"
+		bind:value={values.slug}
+		oninput={() => (follows = false)}
+		onchange={tidy}
+	/>
+	<p id="{uid}-slug-help" class="muted">
+		Im Portal unter {shown}. Frühere Namen führen weiter hierher.
 	</p>
 </div>
 <div class="field">

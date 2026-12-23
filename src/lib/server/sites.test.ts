@@ -1,4 +1,5 @@
 import { globSync } from 'node:fs';
+import { RESERVED } from '../slug.ts';
 import { describe, expect, it } from 'vitest';
 import { HEALTH_ROUTE, readOrigins, singleHost, siteForHost, siteForRoute } from './sites.ts';
 
@@ -65,8 +66,9 @@ describe('siteForRoute', () => {
 		// New route? Add it here with the address it may be served on.
 		expect(table).toEqual({
 			'/(portal)': 'portal',
+			'/(portal)/[slug=slug]/[...path]': 'portal',
 			'/(portal)/herunterladen/[key]': 'portal',
-			'/(portal)/lesen/[key]': 'portal',
+			'/(portal)/lesen/[name]': 'portal',
 			'/(portal)/neuigkeiten': 'portal',
 			'/verwaltung': 'admin',
 			'/verwaltung/hochladen': 'admin',
@@ -81,6 +83,19 @@ describe('siteForRoute', () => {
 			'/(inhalte)/probe': 'content',
 			'/(inhalte)/probe/probe.js': 'content'
 		});
+	});
+	it('keeps names of items away from routes', () => {
+		const first = globSync('src/routes/**/+{page.svelte,page.server.ts,page.ts,server.ts}')
+			.flatMap(
+				(f) =>
+					f
+						.split('/')
+						.slice(2, -1)
+						.find((part) => !part.startsWith('(')) ?? []
+			)
+			.filter((part) => !part.startsWith('['));
+		expect(first.length).toBeGreaterThan(4);
+		expect(first.filter((part) => !RESERVED.has(part))).toEqual([]);
 	});
 	it('does not serve routes nobody assigned', () => {
 		expect(siteForRoute('/neu')).toBeNull();

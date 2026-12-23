@@ -1,21 +1,23 @@
 <script lang="ts">
+	import { replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import type { Place } from '#lib/client/place.ts';
 	import { copy } from '#lib/client/copy.ts';
-	import { scheme } from '#lib/client/scheme.svelte.ts';
-	import { publicAddress } from '#lib/address.ts';
+	import ContentFrame from '#lib/components/ContentFrame.svelte';
+	import { placePath, placeQuery, publicAddress } from '#lib/address.ts';
 	import { formatDay, KIND } from '#lib/format.ts';
-	import { SCHEME_KEY } from '#lib/schemes.ts';
 
 	let { data } = $props();
 	const item = $derived(data.item);
-	const address = $derived(
-		`${data.content}/i/${item.key}/${data.page.split('/').map(encodeURIComponent).join('/')}`
-	);
-	// Only Markdown changes its colours; anything else would lose its place for nothing
-	const page = $derived(
-		(data.markdown ? `${address}?${SCHEME_KEY}=${scheme.now ?? data.scheme}` : address) +
-			(data.anchor && `#${encodeURIComponent(data.anchor)}`)
-	);
+	let frame = $state<ReturnType<typeof ContentFrame>>();
+	let place = $derived<Place>({ path: data.page, anchor: data.anchor });
+	const own = $derived(`${publicAddress(data, item)}${placePath(place)}`);
+	function moved(next: Place) {
+		place = next;
+		const address = resolve('/(portal)/lesen/[name]', { name: item.slug });
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- built from resolve()
+		replaceState(`${address}/${placeQuery(next)}`, {});
+	}
 </script>
 
 <svelte:head><title>{item.title} – extremdeer</title></svelte:head>
@@ -35,9 +37,10 @@
 		</p>
 	</div>
 	<div class="buttons">
-		<a class="btn" href={page} target="_blank" rel="noopener external">
+		<a class="btn" href={own} target="_blank" rel="noopener external">
 			Eigene Seite<span aria-hidden="true">&nbsp;↗</span>
 		</a>
+		<button class="btn" onclick={() => frame?.print()}>Drucken</button>
 		<button class="btn" onclick={() => copy(publicAddress(data, item), 'Link kopiert.')}>
 			Link kopieren
 		</button>
@@ -51,13 +54,7 @@
 	</div>
 </div>
 
-<iframe
-	class="reader"
-	allow="clipboard-write"
-	title={item.title}
-	src={page}
-	sandbox="allow-scripts allow-forms allow-modals allow-downloads"
-></iframe>
+<ContentFrame bind:this={frame} {data} onplace={moved} />
 
 {#if data.links.length}
 	<details>

@@ -735,6 +735,41 @@ mark {
 	color-scheme: light;
 }
 
+/* The content of an item as a page of its own */
+.app:has(.bare) {
+	max-width: none;
+	padding: 0;
+}
+
+.bare {
+	padding: 0;
+}
+
+.full {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	border: 0;
+	background: #ffffff;
+	color-scheme: light;
+}
+
+.print-only {
+	display: none;
+}
+
+@media print {
+	.bare .full {
+		display: none;
+	}
+
+	.print-only {
+		display: block;
+	}
+}
+
 .links li {
 	display: flex;
 	flex-wrap: wrap;

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { closest, fold, mark, snippet, wordsOf } from './search.ts';
+import { fold } from '../../fold.ts';
+import { closest, mark, snippet, wordsOf } from './search.ts';
 
 const show = (parts: { text: string; hit: boolean }[]) =>
 	parts.map((p) => (p.hit ? `[${p.text}]` : p.text)).join('');

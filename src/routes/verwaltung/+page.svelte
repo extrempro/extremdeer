@@ -446,7 +446,8 @@
 					<p class="stack">
 						<a
 							class="btn"
-							href={item.url ?? `${data.content}/i/${item.token}/`}
+							href={item.url ??
+								(item.live ? publicAddress(data, item) : `${data.content}/i/${item.token}/`)}
 							target="_blank"
 							rel="noopener noreferrer external"
 						>

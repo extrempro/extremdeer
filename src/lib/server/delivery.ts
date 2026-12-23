@@ -10,6 +10,12 @@ export function forwardPage(target: string): Response {
 	);
 }
 
+/** A file with something added at its end */
+export async function* followedBy(file: Readable, end: string): AsyncGenerator<Uint8Array> {
+	for await (const part of file) yield part as Buffer;
+	yield Buffer.from(end);
+}
+
 /** A single range, as media players ask for it; everything else gets the whole file. */
 export function parseRange(
 	header: string | null,

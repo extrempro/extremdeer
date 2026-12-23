@@ -61,6 +61,16 @@ test('Link eintragen, im Portal öffnen, ändern, zurückziehen', async ({ page 
 	};
 	expect(await follow()).toEqual(['https://tickets.example.com/neu', null]);
 	expect(referrer).toBeUndefined();
+	// Der saubere Name führt ebenfalls dorthin
+	const name = title.toLowerCase().replace(' ', '-');
+	const short = await page.request.get(`http://127.0.0.1:${PORT}/${name}/`, {
+		headers: { Host: new URL(portal).host },
+		maxRedirects: 0
+	});
+	expect([short.status(), short.headers().location]).toEqual([
+		307,
+		'https://tickets.example.com/neu'
+	]);
 
 	// Suche nach der Adresse
 	await page.getByRole('searchbox').fill(`${title} example.com/neu`);

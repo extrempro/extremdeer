@@ -245,7 +245,7 @@ describe('portal', () => {
 		const id = await add('A');
 		await add('Entwurf', null, false);
 		expect(lib.live().map((i) => Object.keys(i).sort())).toEqual([
-			['description', 'emoji', 'key', 'kind', 'title', 'updated', 'url']
+			['description', 'emoji', 'key', 'kind', 'slug', 'title', 'updated', 'url']
 		]);
 		const { key } = lib.item(id)!;
 		const text = JSON.stringify(lib.liveItem(key));
@@ -482,5 +482,136 @@ describe('links', () => {
 				])
 			)
 		).toThrow('Art');
+	});
+});
+
+describe('name in the address', () => {
+	const slug = (id: number) => lib.item(id)!.slug;
+	const save = (id: number, title: string, name?: string) =>
+		lib.update(id, { ...props(title), slug: name }, ME);
+	/** Title of what a name opens */
+	const opens = (name: string) => {
+		const item = lib.named(name);
+		return item && lib.live().find((i) => i.key === item.key)!.title;
+	};
+
+	it('comes from the title, with a number for the second one', async () => {
+		expect(slug(await add('Shell-Handbuch'))).toBe('shell-handbuch');
+		expect(slug(await add('Shell Handbuch!'))).toBe('shell-handbuch-2');
+		expect(slug(await add('SHELL Handbuch'))).toBe('shell-handbuch-3');
+		expect(slug(await add('Verwaltung'))).toBe('verwaltung-2');
+		expect(slug(await add('🦌'))).toBe('ohne-namen');
+		expect(lib.live().map((i) => i.slug)).toContain('shell-handbuch');
+		expect([opens('Shell_Handbuch'), opens('shell-handbuch-3')]).toEqual([
+			'Shell-Handbuch',
+			'SHELL Handbuch'
+		]);
+		for (const none of ['', '-', 'shell', 'shell-handbuch-4', '%', "' OR 1=1 --"])
+			expect(opens(none), none).toBeNull();
+	});
+
+	it('can be chosen, but not one that belongs to something else', async () => {
+		const id = await add('Alt');
+		save(id, 'Alt', 'neu');
+		expect([slug(id), opens('alt'), opens('neu')]).toEqual(['neu', 'Alt', 'Alt']);
+		expect(lib.log(2).entries.map((e) => e.text)).toEqual([
+			'„Alt“: Eigenschaften geändert',
+			'„Alt“: Name in der Adresse jetzt „neu“'
+		]);
+		// The title may change, the address stays
+		save(id, 'Anders', 'neu');
+		expect(slug(id)).toBe('neu');
+
+		const other = await add('Zweites');
+		for (const taken of ['neu', 'alt'])
+			expect(() => save(other, 'Zweites', taken)).toThrow(
+				`„${taken}“ in der Adresse hat schon „Anders“. Frei ist „${taken}-2“.`
+			);
+		expect(() => save(other, 'Drittes', 'lesen')).toThrow(
+			'braucht die App selbst. Frei ist „lesen-2“'
+		);
+		expect([slug(other), lib.item(other)!.title]).toEqual(['zweites', 'Zweites']);
+		// Back to an earlier one of its own, and made from the title again
+		save(id, 'Anders', 'alt');
+		expect([slug(id), opens('neu')]).toEqual(['alt', 'Anders']);
+		save(id, 'Anders', '');
+		expect([slug(id), opens('neu'), opens('alt')]).toEqual(['anders', 'Anders', 'Anders']);
+	});
+
+	it('is refused before anything changes, the upload can be tried again', async () => {
+		await add('Buch');
+		const token = await stage();
+		const publish = (name: string) =>
+			lib.publish(token, '', { ...props('Neu'), slug: name }, { folder: null }, true, ME);
+		expect(() => publish('buch')).toThrow('hat schon „Buch“');
+		expect(lib.items()).toHaveLength(1);
+		expect(slug(publish('mein-buch'))).toBe('mein-buch');
+	});
+
+	it('opens only what is published; names nobody saw are free again', async () => {
+		const id = await add('Geheim', null, false);
+		expect([slug(id), opens('geheim')]).toEqual(['geheim', null]);
+		save(id, 'Offen', 'offen');
+		lib.setLive([id], true, ME);
+		expect([opens('offen'), opens('geheim')]).toEqual(['Offen', null]);
+		expect(slug(await add('Geheim'))).toBe('geheim');
+		lib.setLive([id], false, ME);
+		expect(opens('offen')).toBeNull();
+		save(id, 'Offen', 'fertig');
+		lib.setLive([id], true, ME);
+		expect([opens('fertig'), opens('offen')]).toEqual(['Offen', 'Offen']);
+		lib.trash([id], [], ME);
+		expect(opens('fertig')).toBeNull();
+		lib.restore([id], ME);
+		expect(opens('fertig')).toBe('Offen');
+		lib.trash([id], [], ME);
+		lib.purge([id], ME);
+		expect(slug(await add('Offen'))).toBe('offen');
+	});
+
+	it('is given to everything an older version took in', async () => {
+		const ids = [await add('Buch', null, false), await add('Buch'), await add('Buch')];
+		lib.db.exec('DELETE FROM slug');
+		lib.close();
+		lib = new Library(dir);
+		expect(ids.map(slug)).toEqual(['buch-3', 'buch', 'buch-2']);
+	});
+
+	it('works for links, too', () => {
+		const url = 'https://example.com/';
+		const values = { title: 'Tickets', description: '', emoji: '', url };
+		const id = lib.createLink(values, null, true, ME);
+		expect(lib.named('tickets')).toMatchObject({ slug: 'tickets', kind: 'link', url });
+		lib.updateLink(id, { ...values, slug: 'hilfe' }, ME);
+		expect(lib.named('tickets')).toMatchObject({ slug: 'hilfe' });
+	});
+
+	it('is read like an address', () => {
+		const read = (value?: string) =>
+			readProperties({
+				get: (name) => (name === 'slug' ? value : { title: 'T', kind: 'doku' }[name])
+			}).slug;
+		expect([read(), read(''), read(' Mein Büchlein/2 ')]).toEqual([
+			undefined,
+			'',
+			'mein-buechlein-2'
+		]);
+		expect(() => read('🦌')).toThrow('Buchstaben oder Ziffern');
+		expect(() => read('ä'.repeat(80))).toThrow('zu lang');
+		expect(() => read('x'.repeat(81))).toThrow();
+	});
+
+	it('opens a page or a folder inside, anything else the first page', async () => {
+		const zip = makeZip([
+			{ name: 'start.html', data: 'a' },
+			{ name: 'kapitel/index.html', data: 'b' },
+			{ name: 'ä b.md', data: 'c' }
+		]);
+		const token = await stage(zip, 'b.zip');
+		const id = lib.publish(token, 'start.html', props(), { folder: null }, true, ME);
+		const page = (path: string) => lib.liveItem(lib.item(id)!.key, path)!.page;
+		expect(
+			['', 'start.html', 'kapitel', 'kapitel/', 'ä b.md', '../original', 'x/'].map(page)
+		).toEqual(['', 'start.html', 'kapitel', 'kapitel/', 'ä b.md', '', '']);
 	});
 });

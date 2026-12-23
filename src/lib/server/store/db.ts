@@ -96,6 +96,18 @@ const MIGRATIONS = [
 	`
 	-- Set for entries that only lead to another page: they have no version and no files
 	ALTER TABLE item ADD COLUMN url TEXT;
+	`,
+	`
+	-- Names for addresses in the portal. Earlier ones stay and lead to the current one,
+	-- unless nobody can know them, because the item was never published under them (used)
+	CREATE TABLE slug (
+		slug TEXT PRIMARY KEY,
+		item_id INTEGER NOT NULL REFERENCES item(id) ON DELETE CASCADE,
+		current INTEGER NOT NULL CHECK (current IN (0, 1)),
+		used INTEGER NOT NULL DEFAULT 0 CHECK (used IN (0, 1))
+	) STRICT, WITHOUT ROWID;
+	CREATE INDEX slug_item ON slug (item_id);
+	CREATE UNIQUE INDEX slug_current ON slug (item_id) WHERE current = 1;
 	`
 ];
 

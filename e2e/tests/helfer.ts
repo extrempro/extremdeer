@@ -63,3 +63,10 @@ export async function open(page: Page) {
 	await page.goto(portal);
 	await expect(page.locator('html[data-ready]')).toBeAttached();
 }
+
+/** Adresse auf der Inhalte-Adresse, abgelesen vom Rahmen */
+export async function contentAddress(page: Page, link: string) {
+	await page.goto(link);
+	const src = await page.locator('iframe').getAttribute('src');
+	return /^.*\/i\/\w+\//.exec(src!)![0];
+}
