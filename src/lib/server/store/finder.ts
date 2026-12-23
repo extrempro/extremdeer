@@ -26,7 +26,7 @@ const MAX_GUESSES = 2;
  * Every word must stand somewhere in the item: title, description, address or text. Best
  * first. Looks only at what is published, in the version that is current.
  */
-export function search(db: DatabaseSync, query: string, titleOnly = false): Result {
+export function search(db: DatabaseSync, query: string): Result {
 	let words = wordsOf(query);
 	if (!words.length) return { hits: [], instead: [] };
 	const items = db
@@ -47,9 +47,9 @@ export function search(db: DatabaseSync, query: string, titleOnly = false): Resu
 			const about = fold(`${r.description} ${address ?? ''}`);
 			return { ...r, address, inTitle: fold(r.title), about };
 		});
-	let sections = titleOnly ? [] : findSections(db, words);
+	let sections = findSections(db, words);
 	const known = (word: string, i: number) =>
-		items.some((x) => x.inTitle.includes(word) || (!titleOnly && x.about.includes(word))) ||
+		items.some((x) => x.inTitle.includes(word) || x.about.includes(word)) ||
 		sections.some((s) => s.found[i]);
 
 	// Nobody wrote this word: take the closest one and say so
@@ -57,11 +57,11 @@ export function search(db: DatabaseSync, query: string, titleOnly = false): Resu
 	let guesses = 0;
 	words = words.map((word, i) => {
 		if (known(word, i)) return word;
-		const other = guesses++ < MAX_GUESSES ? closest(word, vocabulary(db, items, titleOnly)) : null;
+		const other = guesses++ < MAX_GUESSES ? closest(word, vocabulary(db, items)) : null;
 		if (other) instead.push([word, other.show]);
 		return other?.use ?? word;
 	});
-	if (instead.length && !titleOnly) sections = findSections(db, words);
+	if (instead.length) sections = findSections(db, words);
 
 	const byToken = new Map<string, FoundSection[]>();
 	for (const s of sections) {
@@ -74,7 +74,7 @@ export function search(db: DatabaseSync, query: string, titleOnly = false): Resu
 		let score = 0;
 		for (const [i, word] of words.entries()) {
 			const title = item.inTitle.includes(word);
-			const about = !titleOnly && item.about.includes(word);
+			const about = item.about.includes(word);
 			const count = own.reduce((n, s) => n + Number(s.found[i] > 0), 0);
 			if (!title && !about && !count) return [];
 			score += (title ? 100 : 0) + (about ? 20 : 0) + Math.min(count, 10);
@@ -138,16 +138,11 @@ function findSections(db: DatabaseSync, words: string[]): FoundSection[] {
 }
 
 /** Words to compare a typing mistake with: titles, descriptions, headings */
-function* vocabulary(
-	db: DatabaseSync,
-	items: { title: string; description: string }[],
-	titleOnly: boolean
-) {
+function* vocabulary(db: DatabaseSync, items: { title: string; description: string }[]) {
 	for (const item of items) {
 		yield item.title;
-		if (!titleOnly) yield item.description;
+		yield item.description;
 	}
-	if (titleOnly) return;
 	const headings = db
 		.prepare(
 			`SELECT DISTINCT s.heading

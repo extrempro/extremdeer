@@ -9,7 +9,7 @@ export const load: PageServerLoad = async ({ url, request }) => {
 	const all = store.live();
 	const searching = filter.q.trim() !== '';
 	const result = searching
-		? await searchPool().search(filter.q, filter.titleOnly, request.signal)
+		? await searchPool().search(filter.q, request.signal)
 		: { hits: [], instead: [] };
 	const { hits, instead } = result ?? { hits: [], instead: [] };
 	const found = new Map(hits.map((h) => [h.key, h]));

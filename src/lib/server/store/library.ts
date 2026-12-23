@@ -30,7 +30,6 @@ export type Item = {
 	kind: ItemKind;
 	url: string | null;
 	emoji: string;
-	color: number;
 	live: boolean;
 	updated: string;
 	trashed: string | null;
@@ -56,12 +55,11 @@ export type Properties = {
 	description: string;
 	kind: Kind;
 	emoji: string;
-	color: number;
 };
 /** What everybody may see. No names, file names, folders or preview addresses in here. */
 export type LiveItem = Pick<
 	Item,
-	'key' | 'title' | 'description' | 'kind' | 'url' | 'emoji' | 'color' | 'updated'
+	'key' | 'title' | 'description' | 'kind' | 'url' | 'emoji' | 'updated'
 >;
 export type StoredFile = { disk: string; type: string; size: number; tag: string };
 
@@ -78,23 +76,20 @@ type Form = { get(name: string): unknown };
 export type LinkProperties = Omit<Properties, 'kind'> & { url: string };
 
 export const readLink = (form: Form): LinkProperties => {
-	const { title, description, emoji, color } = readProperties({
+	const { title, description, emoji } = readProperties({
 		get: (name) => (name === 'kind' ? 'doku' : form.get(name))
 	});
-	return { title, description, emoji, color, url: cleanUrl(form.get('url')) };
+	return { title, description, emoji, url: cleanUrl(form.get('url')) };
 };
 
 export const readProperties = (form: Form): Properties => {
 	const kind = form.get('kind') as Kind;
 	if (!KINDS.includes(kind)) throw new Problem('Wähle eine Art.');
-	const color = Number(form.get('color') ?? 0);
-	if (!Number.isInteger(color) || color < 0 || color > 8) throw new Problem('Wähle eine Farbe.');
 	return {
 		title: cleanText(form.get('title'), 'Titel', { max: LIMITS.title, required: true }),
 		description: cleanText(form.get('description'), 'Beschreibung', { max: LIMITS.description }),
 		kind,
-		emoji: cleanEmoji(form.get('emoji')),
-		color
+		emoji: cleanEmoji(form.get('emoji'))
 	};
 };
 
@@ -210,7 +205,7 @@ export class Library {
 	// --- Items -------------------------------------------------------------
 
 	private readonly select = `
-		SELECT i.id, i.key, i.folder_id AS folder, i.title, i.description, ${KIND_OF}, i.url, i.emoji, i.color, i.live,
+		SELECT i.id, i.key, i.folder_id AS folder, i.title, i.description, ${KIND_OF}, i.url, i.emoji, i.live,
 			i.updated_at AS updated, i.trashed_at AS trashed, ifnull(v.number, 0) AS version, ifnull(v.id, 0) AS versionId,
 			ifnull(v.token, '') AS token, ifnull(v.file_name, '') AS fileName, ifnull(v.size, 0) AS size
 		FROM item i LEFT JOIN version v ON v.id = i.version_id`;
@@ -260,10 +255,8 @@ export class Library {
 		if (item.url !== null) throw new Problem('Das ist ein Link, keine Datei.');
 		transaction(this.db, () => {
 			this.db
-				.prepare(
-					'UPDATE item SET title = ?, description = ?, kind = ?, emoji = ?, color = ? WHERE id = ?'
-				)
-				.run(values.title, values.description, values.kind, values.emoji, values.color, id);
+				.prepare('UPDATE item SET title = ?, description = ?, kind = ?, emoji = ? WHERE id = ?')
+				.run(values.title, values.description, values.kind, values.emoji, id);
 			this.note(
 				actor,
 				item.title === values.title
@@ -285,8 +278,8 @@ export class Library {
 			const now = new Date().toISOString();
 			const { lastInsertRowid } = this.db
 				.prepare(
-					`INSERT INTO item (key, folder_id, title, description, kind, url, emoji, color, live, created_at, updated_at)
-					VALUES (?, ?, ?, ?, 'doku', ?, ?, ?, ?, ?, ?)`
+					`INSERT INTO item (key, folder_id, title, description, kind, url, emoji, live, created_at, updated_at)
+					VALUES (?, ?, ?, ?, 'doku', ?, ?, ?, ?, ?)`
 				)
 				.run(
 					newToken().slice(0, 20),
@@ -295,7 +288,6 @@ export class Library {
 					values.description,
 					values.url,
 					values.emoji,
-					values.color,
 					live ? 1 : 0,
 					now,
 					now
@@ -315,14 +307,13 @@ export class Library {
 			const moved = item.url !== values.url;
 			this.db
 				.prepare(
-					'UPDATE item SET title = ?, description = ?, url = ?, emoji = ?, color = ?, updated_at = ? WHERE id = ?'
+					'UPDATE item SET title = ?, description = ?, url = ?, emoji = ?, updated_at = ? WHERE id = ?'
 				)
 				.run(
 					values.title,
 					values.description,
 					values.url,
 					values.emoji,
-					values.color,
 					moved ? new Date().toISOString() : item.updated,
 					id
 				);
@@ -617,7 +608,7 @@ export class Library {
 			this.db.prepare('DELETE FROM staged WHERE token = ?').run(token);
 			this.db
 				.prepare(
-					'UPDATE item SET version_id = ?, title = ?, description = ?, kind = ?, emoji = ?, color = ?, live = ?, updated_at = ? WHERE id = ?'
+					'UPDATE item SET version_id = ?, title = ?, description = ?, kind = ?, emoji = ?, live = ?, updated_at = ? WHERE id = ?'
 				)
 				.run(
 					lastInsertRowid,
@@ -625,7 +616,6 @@ export class Library {
 					values.description,
 					values.kind,
 					values.emoji,
-					values.color,
 					live ? 1 : 0,
 					now,
 					itemId
@@ -698,7 +688,7 @@ export class Library {
 	// --- Portal --------------------------------------------------------------
 
 	private readonly selectLive = `
-		SELECT i.key, i.title, i.description, ${KIND_OF}, i.url, i.emoji, i.color, i.updated_at AS updated
+		SELECT i.key, i.title, i.description, ${KIND_OF}, i.url, i.emoji, i.updated_at AS updated
 		FROM item i WHERE i.live = 1 AND i.trashed_at IS NULL`;
 
 	live(): LiveItem[] {
@@ -731,8 +721,8 @@ export class Library {
 	}
 
 	/** For tests and small jobs. The portal asks the search thread (search-pool.ts). */
-	search(query: string, titleOnly = false): Result {
-		return search(this.db, query, titleOnly);
+	search(query: string): Result {
+		return search(this.db, query);
 	}
 
 	liveOriginal(key: string): ReturnType<Library['original']> {

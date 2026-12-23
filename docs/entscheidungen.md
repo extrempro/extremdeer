@@ -2,6 +2,15 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.7.0 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| Farbe nach Art statt frei gewählt oder zufällig | Eine Farbe soll etwas bedeuten. Freie Farben wären in vielen Schemas nicht lesbar. |
+| Die Spalte `color` bleibt in der Datenbank, wird aber nicht mehr benutzt | Keine Änderung an der Datenbank, der Weg zurück auf 0.6.0 bleibt offen, früher gewählte Farben sind dann wieder da. |
+| Filter entfallen, nur die Reihenfolge bleibt | Die Suche leistet fast dasselbe. Gespeicherte Adressen mit Filter zeigen die normale Liste. |
+| Reihenfolge ist ein Link, kein Knopf | Funktioniert ohne JavaScript und lässt sich teilen. |
+
 ## 0.6.0 – 23.12.2026
 
 | Entscheidung | Grund |

@@ -21,15 +21,13 @@
 					title: data.item.title,
 					description: data.item.description,
 					kind: data.item.kind,
-					emoji: data.item.emoji,
-					color: data.item.color
+					emoji: data.item.emoji
 				}
 			: {
 					title: '',
 					description: '',
 					kind: 'handbuch',
-					emoji: '',
-					color: Math.floor(Math.random() * 9)
+					emoji: ''
 				};
 	let values = $state(initial());
 	let folder = $state(String((() => data.folder)() ?? ''));

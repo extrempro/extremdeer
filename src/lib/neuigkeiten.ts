@@ -3,6 +3,16 @@ export type Release = { version: string; date: string; items: string[] };
 /** What people notice in the app, newest first. Technical changes only go into CHANGELOG.md. */
 export const RELEASES: Release[] = [
 	{
+		version: '0.7.0',
+		date: '2026-12-23',
+		items: [
+			'Farbe und Kürzel zeigen jetzt die Art: [HB] Handbuch, [WZ] Werkzeug, [DO] Doku, [↗] Link.',
+			'Die Liste ist kompakter, es passt mehr auf den Bildschirm.',
+			'Statt der Filter gibt es oben einen Umschalter: A–Z oder Neueste.',
+			'Am Handy bleibt die Suche beim Scrollen stehen.'
+		]
+	},
+	{
 		version: '0.6.0',
 		date: '2026-12-23',
 		items: [

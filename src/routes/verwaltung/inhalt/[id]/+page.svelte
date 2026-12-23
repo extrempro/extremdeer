@@ -17,8 +17,7 @@
 		description: item.description,
 		kind: item.kind,
 		...(item.url !== null && { url: item.url }),
-		emoji: item.emoji,
-		color: item.color
+		emoji: item.emoji
 	});
 	let values = $state((() => ({ ...saved }))());
 	const dirty = $derived(JSON.stringify(values) !== JSON.stringify(saved));
@@ -54,7 +53,7 @@
 	{/each}
 	<span aria-hidden="true">›</span> <span aria-current="page">{item.title}</span>
 </nav>
-<h1 class="tint c{item.color}">
+<h1 class="tint {item.kind}">
 	{#if item.emoji}<span aria-hidden="true">{item.emoji}&nbsp;</span>{/if}{item.title}
 </h1>
 

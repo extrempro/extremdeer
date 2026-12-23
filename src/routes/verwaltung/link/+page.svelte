@@ -12,8 +12,7 @@
 		description: '',
 		kind: 'link',
 		url: '',
-		emoji: '',
-		color: Math.floor(Math.random() * 9)
+		emoji: ''
 	});
 	let folder = $state(String((() => data.folder)() ?? ''));
 	let form = $state<HTMLFormElement>();

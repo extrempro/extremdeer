@@ -43,7 +43,7 @@ let root: string, data: string, target: string, lib: Library;
 const add = async (title: string, text: string, live = true) => {
 	const body = new Blob([text]).stream() as ReadableStream<Uint8Array>;
 	const { token } = await lib.stage(body, 'a.html', ME);
-	const values = { title, description: '', kind: 'handbuch' as const, emoji: '', color: 0 };
+	const values = { title, description: '', kind: 'handbuch' as const, emoji: '' };
 	return lib.publish(token, '', values, { folder: null }, live, ME);
 };
 const textOf = (from: Library, title: string) => {
@@ -91,7 +91,7 @@ describe('backup and restore', () => {
 	it('brings everything back, while the app keeps working', async () => {
 		const id = await add('A', '<p>eins</p>');
 		await lib.stage(new Blob(['offen']).stream() as ReadableStream<Uint8Array>, 'b.html', ME);
-		const link = { title: 'L', description: '', emoji: '', color: 0, url: 'https://example.com/' };
+		const link = { title: 'L', description: '', emoji: '', url: 'https://example.com/' };
 		lib.createLink(link, null, true, ME);
 		const made = await backup(data, target, PASSWORD);
 		expect(made.files).toBe(2);

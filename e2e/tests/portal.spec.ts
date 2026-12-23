@@ -102,6 +102,28 @@ test('Markdown erscheint gestaltet und in den Farben des Portals', async ({ page
 	await check(tab);
 });
 
+test('Die Art zeigt sich an Kürzel und Farbe, eine Zeile bleibt eine Zeile', async ({ page }) => {
+	const doc = unique('Doku');
+	const book = unique('Buch');
+	await publish(page, 'a.md', '# A', doc);
+	await publish(page, 'b.html', HTML('B', 'Text'), book);
+	await open(page);
+	await expect(line(page, doc).locator('.short')).toHaveText('[DO]');
+	await expect(line(page, book).locator('.short')).toHaveText('[HB]');
+	const colour = (title: string) =>
+		line(page, title)
+			.locator('.title')
+			.evaluate((e) => getComputedStyle(e).color);
+	expect(await colour(doc)).not.toBe(await colour(book));
+	const about = line(page, book).locator('.about');
+	await expect(about).toHaveAttribute('title', 'Kurz erklärt');
+	await expect(about).toHaveCSS('white-space', 'nowrap');
+	// Ein Schema aus einer Farbe bleibt dabei, das Kürzel reicht
+	await page.getByRole('button', { name: 'Farben' }).click();
+	await page.getByRole('button', { name: 'Bernstein' }).click();
+	expect(await colour(doc)).toBe(await colour(book));
+});
+
 test('Alle Farben sind lesbar, die Wahl bleibt', async ({ page }) => {
 	await publish(page, 'a.html', HTML('A', 'Text'), unique('Farbprobe'));
 	await open(page);

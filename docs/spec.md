@@ -1,6 +1,6 @@
 # extremdeer – Spezifikation
 
-Stand: Version 0.6.0 · 23.12.2026
+Stand: Version 0.7.0 · 23.12.2026
 
 Kennzeichnung: **Muss** – entschieden · **Vorschlag** – noch nicht bestätigt · **Zurückgestellt** – später · **[OFFEN]** – zu entscheiden.
 
@@ -59,11 +59,13 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 
 ### 5.1 Portal
 
-- **Umgesetzt in 0.3.0** Liste im Terminal-Stil mit Titel, Beschreibung, Art, Datum, Titelfarbe und optionalem Emoji; keine Kategorien
+- **Umgesetzt in 0.3.0** Liste im Terminal-Stil mit Titel, Beschreibung, Art, Datum und optionalem Emoji; keine Kategorien
+- **Umgesetzt in 0.7.0** Farbe nach Art, dazu ein Kürzel vor dem Titel: `[HB]` Handbuch, `[WZ]` Werkzeug, `[DO]` Doku, `[↗]` Link. In Bernstein, Grün und Kontrast unterscheidet nur das Kürzel
+- **Umgesetzt in 0.7.0** Kompakte Liste: am PC eine Zeile je Inhalt, am Handy zwei; lange Beschreibungen sind gekürzt. Am Handy bleiben Kopf und Suche beim Scrollen stehen
 - **Umgesetzt in 0.4.0** Suche über Titel, Beschreibung und Text der Kapitel, beim Tippen. Alle Wörter müssen vorkommen, Wortteile zählen, „ü“ gleich „ue“, Wortfolge in Anführungszeichen, ein Tippfehler wird verziehen und genannt. Der Treffer führt zur Überschrift. Text, den erst ein Skript erzeugt, findet sie nicht
 - **Umgesetzt in 0.5.0** Eine teure Suche hält andere nicht auf; bei Überlastung bittet die Seite um Geduld
-- **Umgesetzt in 0.6.0** Links öffnen in einem neuen Tab, der Zielrechner steht unter dem Titel; die App ruft das Ziel nie ab
-- **Umgesetzt in 0.4.0** Filter (eingeklappt): Art, Alter, Reihenfolge, nur in Titeln
+- **Umgesetzt in 0.6.0** Links öffnen in einem neuen Tab, der Zielrechner steht vor der Beschreibung; die App ruft das Ziel nie ab
+- **Umgesetzt in 0.7.0** Reihenfolge umschalten: A–Z (beim Suchen: beste zuerst) oder neueste zuerst. Ersetzt die Filter aus 0.4.0
 - **Umgesetzt in 0.4.0** Pfeiltasten gehen durch die Titel, Enter öffnet
 - **Umgesetzt in 0.3.0** Lesen im Portal (`/lesen/<Kennung>`) oder als eigene Seite; Werkzeuge öffnen als eigene Seite in einem neuen Tab. Link kopieren, Original herunterladen
 - **Umgesetzt in 0.3.0** Links auf fremde Internetseiten, Mail- und Telefonadressen sind in Inhalten gesperrt. Das Portal zeigt sie zum Kopieren an, höchstens 200 je Inhalt; Links, die erst ein Skript erzeugt, fehlen
@@ -76,7 +78,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 
 - **Muss** Explorer-Stil: Ordnerbaum, Liste, Mehrfachauswahl, Sortieren, Suchen in Unterordnern, Verschieben mit Dialog oder Maus. Ordner gibt es nur hier, höchstens 6 Ebenen
 - **Muss** Hochladen von ZIP, HTML oder Markdown, höchstens 100 MB, entpackt 400 MB und 5.000 Dateien. Ein einzelner äußerer Ordner wird übersprungen
-- **Muss** Titel (Pflicht) und Beschreibung (optional) von Hand, nie aus der Datei übernommen; Art wird vorgeschlagen; Titelfarbe zufällig vorbelegt; Emoji optional
+- **Muss** Titel (Pflicht) und Beschreibung (optional) von Hand, nie aus der Datei übernommen; Art wird vorgeschlagen; Emoji optional. Die Farbe folgt aus der Art, seit 0.7.0
 - **Muss** Prüfung vor dem Veröffentlichen: Startseite, Platzhalter, Dateien und Links von fremden Adressen, Verweise ohne Ziel, Nachladen, Browser-Speicher. Hinweise halten nicht auf, Platzhalter verlangen eine Bestätigung
 - **Umgesetzt in 0.6.0** Links auf andere Seiten eintragen: nur `https`, ohne Zugangsdaten, höchstens 2.000 Zeichen und 1.000 Links; Ordner, Entwurf, Papierkorb und Protokoll wie bei Dateien, keine Fassungen
 - **Muss** Entwurf oder veröffentlicht. Entwürfe sind unter ihrer Adresse nicht erreichbar
@@ -118,5 +120,5 @@ Rollen und Rechte je Ordner, Mandanten, Bearbeiten im Browser, Statistik über A
 | 1 Vorprüfung | Grundgerüst, Workflows, Version, Anmeldung am Proxy, Sandbox | Image aus dem Workflow läuft. Der Anmeldename erscheint auf der Prüfseite. Alle Prüfungen der Abschottung zeigen „gut“. | abgenommen 23.12.2026 |
 | 2 Verwaltung | Hochladen, Prüfung, Ordner, Fassungen, Papierkorb, Protokoll | Ein Handbuch lässt sich hochladen, ersetzen, zurückholen und unverändert herunterladen. | im Einsatz seit 23.12.2026 |
 | 3 Portal | Liste, Lesen, eigene Seite, Farbschemas | Am PC und bei 320 px nutzbar. Ab hier einsetzbar. | veröffentlicht, Abnahme offen |
-| 4 Suche und Effekte | Suche mit Textstellen, Filter, Effekte | Suche findet Text in Kapiteln. Effekte lassen sich abschalten. | veröffentlicht, Abnahme offen |
+| 4 Suche und Effekte | Suche mit Textstellen, Reihenfolge, Effekte | Suche findet Text in Kapiteln. Effekte lassen sich abschalten. | veröffentlicht, Abnahme offen |
 | 5 Betrieb | Sicherung, Sicherheitsprüfung, Anleitung | Wiederherstellung getestet, keine offenen dringenden Funde. | veröffentlicht, Abnahme offen |

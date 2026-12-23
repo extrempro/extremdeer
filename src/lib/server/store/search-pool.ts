@@ -5,7 +5,6 @@ import type { Result } from './finder.ts';
 
 type Job = {
 	query: string;
-	titleOnly: boolean;
 	signal?: AbortSignal;
 	done: (result: Result | null) => void;
 };
@@ -28,10 +27,10 @@ export class SearchPool {
 		this.limits = limits;
 	}
 
-	search(query: string, titleOnly: boolean, signal?: AbortSignal): Promise<Result | null> {
+	search(query: string, signal?: AbortSignal): Promise<Result | null> {
 		return new Promise((done) => {
 			if (this.waiting.length >= this.limits.waiting) return done(null);
-			this.waiting.push({ query, titleOnly, signal, done });
+			this.waiting.push({ query, signal, done });
 			this.next();
 		});
 	}
@@ -57,7 +56,7 @@ export class SearchPool {
 				void this.stop();
 			}, this.limits.ms)
 		};
-		this.start().postMessage({ query: job.query, titleOnly: job.titleOnly });
+		this.start().postMessage(job.query);
 	}
 
 	private finish(result: Result | null): void {

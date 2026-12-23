@@ -76,6 +76,14 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 - Sicherungen auf ein anderes Gerät legen und das Wiederherstellen einmal im Jahr üben.
 - Prüfung nach größeren Änderungen wiederholen.
 
+## Nachprüfung 0.7.0
+
+Berührt: Speichern und Lesen der Eigenschaften, Suche und Reihenfolge (`src/lib/server/`), Formulare der Verwaltung, Paketdateien und `.env.example` (nur die Version). Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz und im Browser, nur lokal. Keine Funde der Stufe hoch oder mittel, keine neuen durch diese Änderung.
+
+Ohne Fund geprüft: HTML in Suche, Titel, Beschreibung, Emoji und Linkadresse, auch in Attributen; Klassennamen aus Daten; Umschalter der Reihenfolge als Weg nach außen; doppelte, überlange und unbekannte Parameter, auch Adressen mit den früheren Filtern; zusätzliche Formularfelder; SQL-Injection; Entwürfe, Papierkorb und Namen in Seite und Daten; Trennung der drei Adressen; Schreiben ohne Anmeldung und von fremder Herkunft; Header; Datenbank mit früher gewählten Farben, vor und zurück.
+
+Nicht geprüft: echter Proxy, Firefox und Safari, echte Handys.
+
 ## Nachprüfung 0.6.0
 
 Berührt: Verwaltung (neue Route `/verwaltung/link`), Portal, Suche, Datenbank, Paketdateien. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz und im Browser, nur lokal. Keine Funde der Stufe hoch oder mittel. Hinweise sind umgesetzt und mit Tests abgesichert; ihre Beschreibung folgt nach dem Ausrollen.

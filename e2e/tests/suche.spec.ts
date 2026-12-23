@@ -6,6 +6,7 @@ const page1 = (word: string) =>
 	<p>${'Vorwort. '.repeat(600)}</p><h2 id="stau">Papierstau ${word}</h2><p>Klappe <b>öffnen</b>.</p>
 	<p>${'Nachwort. '.repeat(600)}</p></html>`;
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Alle Inhalte durchsuchen' });
+const order = (page: Page) => page.getByRole('link', { name: /^Reihenfolge/ });
 const items = (page: Page) => page.locator('.list > li');
 
 test('Text im Kapitel finden und direkt dorthin springen', async ({ page }) => {
@@ -31,7 +32,7 @@ test('Text im Kapitel finden und direkt dorthin springen', async ({ page }) => {
 	await page.goBack();
 	await expect(search(page)).toHaveValue(`${word.toUpperCase()} oeffnen`);
 	await expect(items(page)).toHaveCount(1);
-	await page.getByRole('button', { name: 'leeren' }).click();
+	await page.getByRole('button', { name: 'Suche leeren' }).click();
 	await expect(page).toHaveURL(`${portal}/`);
 	await expect(search(page)).toHaveValue('');
 	await expect(search(page)).toBeFocused();
@@ -48,41 +49,97 @@ test('Tippfehler, nichts gefunden, HTML in der Suche', async ({ page }) => {
 	await expect(page.getByText('Nichts passt.')).toBeVisible();
 	await check(page);
 	await expect(page.locator('main img')).toHaveCount(0);
+	// Der Umschalter trägt das Suchwort weiter, führt aber nie hinaus
+	await page.goto(`${portal}/?q=${encodeURIComponent('//example.com/"><b>&folge=x#')}`);
+	await expect(page.locator('header b')).toHaveCount(0);
+	expect(await order(page).evaluate((a: HTMLAnchorElement) => new URL(a.href).origin)).toBe(portal);
+	await search(page).fill('nichtszufinden123');
+	await expect(page.getByText('Nichts passt.')).toBeVisible();
 	await page.getByRole('link', { name: 'Wieder alles zeigen' }).click();
 	await expect(page).toHaveURL(`${portal}/`);
 	expect(await items(page).count()).toBeGreaterThan(0);
 });
 
-test('Filter und Reihenfolge, auch ohne JavaScript', async ({ page, browser }) => {
-	const word = unique('filter').replace(' ', '');
+test('Reihenfolge umschalten, auch ohne JavaScript', async ({ page, browser }) => {
+	const word = unique('folge').replace(' ', '');
 	await publish(page, 'a.html', page1(word), `A ${word}`);
 	await publish(page, 'b.md', `# B\n\n${word}`, `B ${word}`);
 	await publish(page, 'c.html', page1(word), 'C ohne');
 	await open(page);
+	await expect(order(page)).toHaveAccessibleName('Reihenfolge: A–Z. Umschalten auf Neueste');
 	await search(page).fill(word);
 	await expect(items(page)).toHaveCount(3);
-	await page.getByRole('button', { name: 'Filter' }).click();
+	await expect(items(page).last()).toContainText('C ohne');
+	await expect(order(page)).toContainText('Beste zuerst');
+	await order(page).click();
+	await expect(items(page).first()).toContainText('C ohne');
+	await expect(order(page)).toHaveAccessibleName(
+		'Reihenfolge: Neueste. Umschalten auf Beste zuerst'
+	);
+	await expect(order(page)).toBeFocused();
 	await check(page);
-	await page.getByLabel('Art').selectOption('doku');
-	await expect(items(page)).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Filter (1)' })).toBeVisible();
-	await page.getByLabel('Art').selectOption('');
-	await page.getByLabel('Nur in Titeln suchen').check();
+
+	// Weitertippen behält die Reihenfolge
+	await search(page).fill(`${word} klappe`);
 	await expect(items(page)).toHaveCount(2);
-	await page.getByLabel('Reihenfolge').selectOption('neu');
-	await expect(items(page).first()).toContainText(`B ${word}`);
-	const address = page.url();
-	await page.getByRole('link', { name: 'Filter aufheben' }).click();
+	await expect(page).toHaveURL(/folge=neu/);
+	await search(page).fill(word);
 	await expect(items(page)).toHaveCount(3);
+	const address = page.url();
+	await order(page).click();
+	await expect(items(page).last()).toContainText('C ohne');
+	await expect(page).not.toHaveURL(/folge=/);
 
 	const context = await browser.newContext({ javaScriptEnabled: false });
 	const plain = await context.newPage();
 	await plain.goto(address);
-	await expect(items(plain)).toHaveCount(2);
+	await expect(items(plain).first()).toContainText('C ohne');
 	await search(plain).fill(`„${word}“ klappe`);
 	await search(plain).press('Enter');
-	await expect(plain).toHaveURL(/q=/);
+	await expect(plain).toHaveURL(/q=.*folge=neu/);
+	await order(plain).click();
+	await expect(plain).not.toHaveURL(/folge=/);
+	// Gespeicherte Adressen mit Filtern von früher zeigen einfach alles
+	await plain.goto(`${portal}/?q=${word}&art=link&alter=monat&nur=titel`);
+	await expect(items(plain)).toHaveCount(3);
 	await context.close();
+});
+
+test('Am Handy bleiben Kopf und Suche beim Scrollen stehen', async ({ page }) => {
+	for (let i = 0; i < 3; i++) await publish(page, 'a.html', page1('x'), unique('Lang'));
+	await open(page);
+	const phone = page.viewportSize()!.width <= 700;
+	await page.evaluate(() => {
+		// Genug zum Scrollen, ohne Hunderte Inhalte anzulegen
+		document.querySelector<HTMLElement>('.list')!.style.paddingBottom = '3000px';
+		scrollTo(0, 600);
+	});
+	if (phone) {
+		await expect(search(page)).toBeInViewport();
+		await expect(order(page)).toBeInViewport();
+		await page.getByRole('button', { name: 'Farben' }).click();
+		await expect(page.getByRole('button', { name: 'Papier' })).toBeInViewport();
+		// Was den Fokus bekommt, liegt nicht unter dem Kopf
+		await search(page).focus();
+		await page.keyboard.press('ArrowDown');
+		const title = page.locator('.list .title').first();
+		await expect(title).toBeFocused();
+		const covered = await title.evaluate(
+			(e) =>
+				e.getBoundingClientRect().top <
+				document.querySelector('.head')!.getBoundingClientRect().bottom
+		);
+		expect(covered).toBe(false);
+		// Neue Treffer beginnen oben, auch wenn die Liste weit unten stand
+		await page.evaluate(() => scrollTo(0, 900));
+		await search(page).fill('Lang');
+		await expect(page).toHaveURL(/q=Lang/);
+		await expect(page.locator('.list .title').first()).toBeInViewport();
+		await page.evaluate(() => scrollTo(0, 900));
+		await order(page).click();
+		await expect(page).toHaveURL(/folge=neu/);
+		await expect(page.locator('.list .title').first()).toBeInViewport();
+	} else await expect(search(page)).not.toBeInViewport();
 });
 
 test('Mit der Tastatur durch die Liste', async ({ page }) => {

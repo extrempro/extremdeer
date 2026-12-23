@@ -19,8 +19,7 @@ const props = (title = 'Buch'): Properties => ({
 	title,
 	description: '',
 	kind: 'handbuch',
-	emoji: '',
-	color: 0
+	emoji: ''
 });
 const body = (data: Buffer | string) =>
 	new Blob([new Uint8Array(Buffer.from(data as string))]).stream();
@@ -206,6 +205,21 @@ it('writes down who did what', async () => {
 	]);
 });
 
+it('leaves colours from before 0.7.0 alone and takes no new ones', async () => {
+	const id = await add('Alt');
+	lib.db.prepare('UPDATE item SET color = 7 WHERE id = ?').run(id);
+	const form = new Map([
+		['title', 'Neu'],
+		['kind', 'doku'],
+		['color', '3']
+	]);
+	expect(readProperties(form)).not.toHaveProperty('color');
+	lib.update(id, readProperties(form), ME);
+	expect(lib.item(id)).toMatchObject({ title: 'Neu', kind: 'doku' });
+	expect(lib.item(id)).not.toHaveProperty('color');
+	expect(lib.db.prepare('SELECT color FROM item WHERE id = ?').get(id)).toEqual({ color: 7 });
+});
+
 describe('readProperties', () => {
 	const form = (values: Record<string, string>) =>
 		new Map(Object.entries({ title: 'A', kind: 'doku', ...values }));
@@ -215,7 +229,6 @@ describe('readProperties', () => {
 		[{ title: 'a\u202eb' }, 'unsichtbare'],
 		[{ description: 'a'.repeat(301) }, 'höchstens 300'],
 		[{ kind: 'x' }, 'Art'],
-		[{ color: '9' }, 'Farbe'],
 		[{ emoji: '🦌🦌' }, 'einzelnes Emoji'],
 		[{ emoji: '<b>' }, 'einzelnes Emoji']
 	])('refuses %j', (values, message) =>
@@ -232,7 +245,7 @@ describe('portal', () => {
 		const id = await add('A');
 		await add('Entwurf', null, false);
 		expect(lib.live().map((i) => Object.keys(i).sort())).toEqual([
-			['color', 'description', 'emoji', 'key', 'kind', 'title', 'updated', 'url']
+			['description', 'emoji', 'key', 'kind', 'title', 'updated', 'url']
 		]);
 		const { key } = lib.item(id)!;
 		const text = JSON.stringify(lib.liveItem(key));
@@ -279,8 +292,8 @@ it('counts uploads that are still on their way', async () => {
 describe('search', () => {
 	const put = async (title: string, page: string, live = true, name = 'a.html') =>
 		lib.publish(await stage(page, name), '', props(title), { folder: null }, live, ME);
-	const titles = (query: string, titleOnly = false) =>
-		lib.search(query, titleOnly).hits.map((h) => h.title.map((p) => p.text).join(''));
+	const titles = (query: string) =>
+		lib.search(query).hits.map((h) => h.title.map((p) => p.text).join(''));
 
 	it('finds text in chapters and leads there', async () => {
 		await put(
@@ -290,7 +303,6 @@ describe('search', () => {
 		await put('Papier', '<p>Alles über Papier</p>');
 		expect(titles('drucker')).toEqual(['Technik']);
 		expect(titles('papier')).toEqual(['Papier', 'Technik']);
-		expect(titles('papier', true)).toEqual(['Papier']);
 		expect(titles('PAPIER drucker')).toEqual(['Technik']);
 		expect(titles('"papier stau"')).toEqual([]);
 		expect(titles('ueber')).toEqual(['Papier']);
@@ -363,7 +375,7 @@ describe('search', () => {
 
 describe('links', () => {
 	const link = (title = 'Tickets', url = 'https://tickets.example.com/neu', live = true) =>
-		lib.createLink({ title, description: '', emoji: '', color: 1, url }, null, live, ME);
+		lib.createLink({ title, description: '', emoji: '', url }, null, live, ME);
 
 	it('go the same way as uploaded content', async () => {
 		const id = link();
@@ -409,7 +421,6 @@ describe('links', () => {
 			title: 'x',
 			description: '',
 			emoji: '',
-			color: 0,
 			url: 'https://example.com/'
 		};
 		expect(() => lib.updateLink(file, values, ME)).toThrow('kein Link');
@@ -418,11 +429,10 @@ describe('links', () => {
 	it('are found by title, description and address', async () => {
 		link();
 		await add('Buch');
-		const found = (q: string, titleOnly = false) =>
-			lib.search(q, titleOnly).hits.map((h) => h.address?.map((p) => p.text).join(''));
+		const found = (q: string) =>
+			lib.search(q).hits.map((h) => h.address?.map((p) => p.text).join(''));
 		expect(found('tickets.example')).toEqual(['tickets.example.com/neu']);
 		expect(found('tickets')).toHaveLength(1);
-		expect(found('neu', true)).toEqual([]);
 		// Not by what every address has, but pasted whole
 		expect(found('https')).toEqual([]);
 		expect(found('https://tickets.example.com/neu')).toHaveLength(1);
@@ -441,7 +451,7 @@ describe('links', () => {
 	it('say in the log when the address changes', () => {
 		const id = link();
 		const before = lib.item(id)!.updated;
-		const values = { title: 'Tickets', description: 'neu', emoji: '', color: 1 };
+		const values = { title: 'Tickets', description: 'neu', emoji: '' };
 		lib.updateLink(id, { ...values, url: 'https://tickets.example.com/neu' }, ME);
 		expect(lib.item(id)!.updated).toBe(before);
 		lib.updateLink(id, { ...values, url: 'https://hilfe.example.com/' }, ME);
@@ -461,7 +471,6 @@ describe('links', () => {
 			title: 'T',
 			description: '',
 			emoji: '',
-			color: 0,
 			url: 'https://example.com/'
 		});
 		expect(() => readLink(form('http://example.com'))).toThrow('https');
