@@ -208,6 +208,13 @@
 <p class="muted">
 	Verwalten wie im Datei-Explorer. Ordner gibt es nur hier, im Portal erscheint eine einfache Liste.
 </p>
+{#if data.backup.level !== 'gut'}
+	<p>
+		<strong class="bad">Sicherung:</strong>
+		{data.backup.text}
+		<a href="{resolve('/verwaltung/pruefung')}#sicherung">Zur Prüfseite</a>
+	</p>
+{/if}
 
 <div class="explorer">
 	<div class="tools" role="toolbar" aria-label="Aktionen">

@@ -16,14 +16,15 @@ WORKDIR /app
 COPY --from=build --chown=node:node /app/build ./build
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/package.json ./package.json
-COPY --from=build --chown=node:node /app/server.ts ./server.ts
+COPY --from=build --chown=node:node /app/server.ts /app/backup.ts ./
 COPY --from=build --chown=node:node /app/src/lib/server/sites.ts /app/src/lib/server/headers.ts ./src/lib/server/
 COPY --from=build --chown=node:node /app/src/lib/server/store/limits.ts ./src/lib/server/store/
+COPY --from=build --chown=node:node /app/src/lib/server/backup ./src/lib/server/backup
 # npm wird zur Laufzeit nicht gebraucht: entfernen (weniger Angriffsfläche).
 # apk upgrade: Sicherheitskorrekturen von Alpine, auch wenn das Basis-Image noch älter ist.
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 # Datenbank und hochgeladene Dateien; hier wird das Volume eingehängt
-RUN mkdir /data && chown node:node /data
+RUN mkdir /data /sicherung && chown node:node /data /sicherung
 ENV DATA_DIR=/data
 USER node
 EXPOSE 3000

@@ -34,6 +34,8 @@ export const RUNNING = 'laeuft';
 /** Result of the last backup, read by the app for the check page */
 export const STATUS = 'sicherung.json';
 
+/** What the app shows: fine, never done, or not in order */
+export type State = { level: 'gut' | 'fehlt' | 'fehler'; text: string; last: Status['last'] };
 export type Status = {
 	/** last attempt */
 	at: string;
@@ -201,6 +203,11 @@ export async function verify(
 			db.close();
 		}
 		return { files: found.size - 1 };
+	} catch (error) {
+		// What unzipping says about broken data helps nobody
+		if ((error as { code?: string }).code?.startsWith('Z_'))
+			throw new Error('Die Sicherung ist beschädigt', { cause: error });
+		throw error;
 	} finally {
 		if (handle !== null) closeSync(handle);
 		if (!into) for (const end of ['', '-wal', '-shm']) rmSync(dbFile + end, { force: true });
@@ -248,6 +255,16 @@ export function readStatus(dataDir: string): Status | null {
 	} catch {
 		return null;
 	}
+}
+
+export function stateOf(status: Status | null, now = Date.now()): State {
+	if (!status) return { level: 'fehlt', text: 'Es gibt noch keine Sicherung.', last: null };
+	const { ok, message, last } = status;
+	if (!ok)
+		return { level: 'fehler', text: `Die letzte Sicherung ist fehlgeschlagen: ${message}.`, last };
+	if (!last || now - Date.parse(last.at) > 2 * DAY)
+		return { level: 'fehler', text: 'Seit mehr als zwei Tagen wurde nicht gesichert.', last };
+	return { level: 'gut', text: `${message}.`, last };
 }
 
 /** One run with everything around it. Never throws; the result is in the status. */

@@ -1,4 +1,7 @@
+import { rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { building } from '$app/env';
+import { readStatus, RUNNING, stateOf, type State } from './backup/backup.ts';
 import { readOrigins, type Origins } from './sites.ts';
 import { Library } from './store/library.ts';
 
@@ -12,6 +15,22 @@ export function origins(): Origins {
 }
 
 export const identityHeader = (): string | undefined => process.env.IDENTITY_HEADER || undefined;
+
+/** Restoring a backup refuses to work while this file is fresh (backup/backup.ts) */
+function showRunning(file: string): void {
+	const touch = () => {
+		try {
+			writeFileSync(file, '');
+		} catch (error) {
+			console.error('Datenablage nicht beschreibbar', error);
+		}
+	};
+	touch();
+	setInterval(touch, 60 * 1000).unref();
+	process.once('exit', () => rmSync(file, { force: true }));
+}
+
+export const backupState = (): State => stateOf(readStatus(process.env.DATA_DIR || 'data'));
 
 /** Why the data cannot be opened, in words somebody setting this up understands; or null */
 export function storageProblem(error: unknown): string | null {
@@ -32,6 +51,7 @@ export function library(): Library {
 	if (!store) {
 		const opened = new Library(process.env.DATA_DIR || 'data');
 		store = opened;
+		showRunning(join(process.env.DATA_DIR || 'data', RUNNING));
 		opened.readMissing().catch((error) => console.error('Links nicht gelesen', error));
 		setInterval(
 			() => {

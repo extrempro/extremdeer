@@ -3,3 +3,5 @@ services:
   app:
     build: .
     image: ghcr.io/extrempro/extremdeer:lokal
+  sicherung:
+    image: ghcr.io/extrempro/extremdeer:lokal

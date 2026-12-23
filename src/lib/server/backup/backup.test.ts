@@ -17,7 +17,17 @@ import { pipeline } from 'node:stream/promises';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Library } from '../store/library.ts';
-import { backup, list, outdated, readStatus, restore, run, RUNNING, verify } from './backup.ts';
+import {
+	backup,
+	list,
+	outdated,
+	readStatus,
+	restore,
+	run,
+	RUNNING,
+	stateOf,
+	verify
+} from './backup.ts';
 import { decrypt, encrypt } from './crypt.ts';
 import { tarEnd, tarHeader, tarPadding } from './tar.ts';
 
@@ -201,4 +211,18 @@ it('can be opened with ordinary tar once decrypted', async () => {
 	expect(out).toMatch(
 		/^extremdeer\.db\ninhalte\/[0-9a-f]{32}\/original\ninhalte\/[0-9a-f]{32}\/0\npruefsummen\.txt\n$/
 	);
+});
+
+it('says what is wrong, not only that something is', () => {
+	const now = Date.parse('2026-12-23T12:00:00Z');
+	const last = { at: '2026-12-23T02:15:00.000Z', name: 'x', size: 1, files: 1 };
+	const status = { at: last.at, ok: true, message: 'Gesichert', last };
+	expect(stateOf(null, now).level).toBe('fehlt');
+	expect(stateOf(status, now)).toMatchObject({ level: 'gut', text: 'Gesichert.' });
+	expect(stateOf(status, now + 3 * 86_400_000).text).toContain('mehr als zwei Tagen');
+	expect(stateOf({ ...status, ok: false, message: 'Kein Platz' }, now)).toMatchObject({
+		level: 'fehler',
+		text: 'Die letzte Sicherung ist fehlgeschlagen: Kein Platz.',
+		last
+	});
 });

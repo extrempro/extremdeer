@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { formatMoment, formatSize } from '#lib/format.ts';
+
 	let { data } = $props();
 </script>
 
@@ -6,7 +8,7 @@
 
 <h1>Prüfseite</h1>
 <p class="muted">
-	Zeigt, ob Anmeldung und Abschottung stimmen. Hilft beim Einrichten und bei Störungen.
+	Zeigt, ob Anmeldung, Abschottung und Sicherung stimmen. Hilft beim Einrichten und bei Störungen.
 </p>
 
 <section aria-labelledby="anmeldung">
@@ -72,3 +74,27 @@
 		</a>
 	</p>
 </section>
+
+{#if data.backup}
+	{@const { level, text, last } = data.backup}
+	<section aria-labelledby="sicherung">
+		<h2 id="sicherung">3. Sicherung</h2>
+		<p>
+			{#if level === 'gut'}<strong class="ok">Gut:</strong>
+			{:else}<strong class="bad">{level === 'fehlt' ? 'Fehlt:' : 'Fehler:'}</strong>{/if}
+			{text}
+		</p>
+		{#if last}
+			<dl>
+				<dt>Letzte gute Sicherung</dt>
+				<dd>{formatMoment(last.at)}</dd>
+				<dt>Umfang</dt>
+				<dd>{last.files} Dateien, {formatSize(last.size)}</dd>
+				<dt>Datei</dt>
+				<dd>{last.name}</dd>
+			</dl>
+		{:else}
+			<p class="muted">Einrichten: Anleitung in <code>docs/inbetriebnahme.md</code>.</p>
+		{/if}
+	</section>
+{/if}

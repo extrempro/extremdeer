@@ -65,6 +65,11 @@ process.once('SIGINT', () => process.exit(0));
 
 switch (command) {
 	case 'dienst': {
+		if (!process.env.BACKUP_PASSWORT && !process.env.BACKUP_PASSWORT_DATEI) {
+			// Not a reason to restart again and again; the app shows it, too
+			console.error('BACKUP_PASSWORT fehlt: Es wird NICHT gesichert (docs/inbetriebnahme.md).');
+			for (;;) await sleep(24 * 60 * 60 * 1000);
+		}
 		password();
 		const time = process.env.BACKUP_UHRZEIT || '03:15';
 		minutesUntil(time);

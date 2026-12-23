@@ -14,6 +14,7 @@ ADMIN_ORIGIN=http://verwaltung.localhost:3998
 CONTENT_ORIGIN=http://inhalte.localhost:3998
 APP_BIND=127.0.0.1
 APP_PORT=3998
+BACKUP_PASSWORT=nur-ein-testpasswort
 ENVDATEI
 dc() { docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file "$ENV" "$@"; }
 aufraeumen() { dc down -v --remove-orphans >/dev/null 2>&1 || true; rm -f "$ENV"; }
@@ -66,6 +67,21 @@ dc exec -T app sh -c 'test -f /data/bleibt' || fehler "Daten nach Neustart weg"
 # Ohne Volume nennt die App den Grund
 ohne=$(timeout 60 docker run --rm --read-only --env-file "$ENV" ghcr.io/extrempro/extremdeer:lokal 2>&1 || true)
 grep -q 'ist nicht beschreibbar. Fehlt das Volume' <<<"$ohne" || fehler "Meldung zum fehlenden Volume fehlt: $ohne"
+
+# Sicherung: Stand A sichern, verändern, zurückholen – mit der echten Compose-Datei
+ordner() { dc exec -T app node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('/data/extremdeer.db');$1"; }
+ordner "d.exec(\"INSERT INTO folder (name) VALUES ('Vorher')\")"
+dc run --rm -T sicherung node backup.ts jetzt || fehler "Sicherung gescheitert"
+dc run --rm -T sicherung node backup.ts pruefen || fehler "Sicherung nicht lesbar"
+stand=$(dc run --rm -T sicherung node backup.ts liste | head -1)
+ordner "d.exec(\"DELETE FROM folder; INSERT INTO folder (name) VALUES ('Nachher')\")"
+dc run --rm -T sicherung node backup.ts zurueck "$stand" && fehler "Wiederherstellen bei laufender App"
+dc stop app >/dev/null
+dc run --rm -T -e BACKUP_PASSWORT=ein-falsches-passwort sicherung node backup.ts zurueck "$stand" && fehler "Falsches Passwort angenommen"
+dc run --rm -T sicherung node backup.ts zurueck "$stand" || fehler "Wiederherstellen gescheitert"
+dc up -d --wait --wait-timeout 120 app || fehler "App startet nach dem Wiederherstellen nicht"
+ordner "const n=d.prepare('SELECT name FROM folder').all().map(r=>r.name).join();if(n!=='Vorher'){console.error(n);process.exit(1)}" || fehler "Falscher Stand nach dem Wiederherstellen"
+[ "$(dc run --rm -T sicherung id -u)" != "0" ] || fehler "Sicherung läuft als root"
 
 # Ohne die drei Adressen darf die App nicht starten
 if timeout 20 docker run --rm ghcr.io/extrempro/extremdeer:lokal >/dev/null 2>&1; then
