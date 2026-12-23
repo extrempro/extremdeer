@@ -11,7 +11,12 @@ export const load: PageServerLoad = ({ url }) => {
 	return {
 		folders,
 		folder: folders.some((f) => f.id === wanted) ? wanted : null,
-		limits: { title: LIMITS.title, description: LIMITS.description, url: LIMITS.url }
+		limits: {
+			title: LIMITS.title,
+			description: LIMITS.description,
+			url: LIMITS.url,
+			slug: LIMITS.slug
+		}
 	};
 };
 

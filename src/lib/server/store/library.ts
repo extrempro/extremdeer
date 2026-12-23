@@ -9,7 +9,9 @@ import { openDatabase, transaction } from './db.ts';
 import { inspect, newExtract, type Extract, type Kind, type Report } from './inspect.ts';
 import { LIMITS } from './limits.ts';
 import type { Link } from './links.ts';
-import { fold } from './search.ts';
+import { fold } from '../../fold.ts';
+
+import { plain, RESERVED, slugOf } from '../../slug.ts';
 import { search, type Result } from './finder.ts';
 import { Problem } from './problem.ts';
 import { cleanEmoji, cleanText } from './text.ts';
@@ -24,6 +26,8 @@ export type ItemKind = Kind | 'link';
 export type Item = {
 	id: number;
 	key: string;
+	/** Name in its address in the portal */
+	slug: string;
 	folder: number | null;
 	title: string;
 	description: string;
@@ -55,16 +59,19 @@ export type Properties = {
 	description: string;
 	kind: Kind;
 	emoji: string;
+	/** Name in the address. Empty: made from the title. Missing: stays as it is */
+	slug?: string;
 };
 /** What everybody may see. No names, file names, folders or preview addresses in here. */
 export type LiveItem = Pick<
 	Item,
-	'key' | 'title' | 'description' | 'kind' | 'url' | 'emoji' | 'updated'
+	'key' | 'slug' | 'title' | 'description' | 'kind' | 'url' | 'emoji' | 'updated'
 >;
 export type StoredFile = { disk: string; type: string; size: number; tag: string };
 
 /** The column `kind` only means something for uploaded content */
 const KIND_OF = "CASE WHEN i.url IS NULL THEN i.kind ELSE 'link' END AS kind";
+const SLUG_OF = '(SELECT slug FROM slug WHERE item_id = i.id AND current = 1) AS slug';
 const KINDS: Kind[] = ['handbuch', 'werkzeug', 'doku'];
 const DAY = 24 * 60 * 60 * 1000;
 const strict = new TextDecoder('utf-8', { fatal: true });
@@ -76,10 +83,10 @@ type Form = { get(name: string): unknown };
 export type LinkProperties = Omit<Properties, 'kind'> & { url: string };
 
 export const readLink = (form: Form): LinkProperties => {
-	const { title, description, emoji } = readProperties({
+	const { title, description, emoji, slug } = readProperties({
 		get: (name) => (name === 'kind' ? 'doku' : form.get(name))
 	});
-	return { title, description, emoji, url: cleanUrl(form.get('url')) };
+	return { title, description, emoji, slug, url: cleanUrl(form.get('url')) };
 };
 
 export const readProperties = (form: Form): Properties => {
@@ -89,9 +96,21 @@ export const readProperties = (form: Form): Properties => {
 		title: cleanText(form.get('title'), 'Titel', { max: LIMITS.title, required: true }),
 		description: cleanText(form.get('description'), 'Beschreibung', { max: LIMITS.description }),
 		kind,
-		emoji: cleanEmoji(form.get('emoji'))
+		emoji: cleanEmoji(form.get('emoji')),
+		slug: readSlug(form.get('slug'))
 	};
 };
+
+/** Written like an address in any case; capitals, spaces and umlauts are no mistake */
+function readSlug(value: unknown): string | undefined {
+	if (value === null || value === undefined) return undefined;
+	const text = cleanText(value, 'Name in der Adresse', { max: LIMITS.slug });
+	const slug = plain(text);
+	if (text && !slug) throw new Problem('Der Name in der Adresse braucht Buchstaben oder Ziffern.');
+	if (slug.length > LIMITS.slug)
+		throw new Problem(`Der Name in der Adresse ist zu lang, höchstens ${LIMITS.slug} Zeichen.`);
+	return slug;
+}
 
 /** Everything around the uploaded content: files on disk, facts in the database. */
 export class Library {
@@ -105,6 +124,7 @@ export class Library {
 		this.root = join(dataDir, 'inhalte');
 		this.removeOrphans();
 		this.maintain();
+		this.nameMissing();
 	}
 
 	close(): void {
@@ -205,7 +225,7 @@ export class Library {
 	// --- Items -------------------------------------------------------------
 
 	private readonly select = `
-		SELECT i.id, i.key, i.folder_id AS folder, i.title, i.description, ${KIND_OF}, i.url, i.emoji, i.live,
+		SELECT i.id, i.key, ${SLUG_OF}, i.folder_id AS folder, i.title, i.description, ${KIND_OF}, i.url, i.emoji, i.live,
 			i.updated_at AS updated, i.trashed_at AS trashed, ifnull(v.number, 0) AS version, ifnull(v.id, 0) AS versionId,
 			ifnull(v.token, '') AS token, ifnull(v.file_name, '') AS fileName, ifnull(v.size, 0) AS size
 		FROM item i LEFT JOIN version v ON v.id = i.version_id`;
@@ -257,6 +277,8 @@ export class Library {
 			this.db
 				.prepare('UPDATE item SET title = ?, description = ?, kind = ?, emoji = ? WHERE id = ?')
 				.run(values.title, values.description, values.kind, values.emoji, id);
+			const named = this.giveSlug(id, values.slug);
+			if (named) this.note(actor, `„${values.title}“: Name in der Adresse jetzt „${named}“`);
 			this.note(
 				actor,
 				item.title === values.title
@@ -292,6 +314,7 @@ export class Library {
 					now,
 					now
 				);
+			this.giveSlug(Number(lastInsertRowid), values.slug);
 			this.note(
 				actor,
 				`„${values.title}“: Link auf ${withoutQuery(values.url)} eingetragen, ${live ? 'veröffentlicht' : 'als Entwurf'}`
@@ -317,6 +340,8 @@ export class Library {
 					moved ? new Date().toISOString() : item.updated,
 					id
 				);
+			const named = this.giveSlug(id, values.slug);
+			if (named) this.note(actor, `„${values.title}“: Name in der Adresse jetzt „${named}“`);
 			if (moved)
 				this.note(
 					actor,
@@ -333,6 +358,7 @@ export class Library {
 		transaction(this.db, () => {
 			for (const item of items) {
 				this.db.prepare('UPDATE item SET live = ? WHERE id = ?').run(live ? 1 : 0, item.id);
+				if (live) this.giveSlug(item.id);
 				this.note(
 					actor,
 					`„${item.title}“ ${live ? 'veröffentlicht' : 'zurückgezogen, jetzt Entwurf'}`
@@ -434,6 +460,85 @@ export class Library {
 			this.note(actor, `„${item.title}“: Fassung ${version.number} wiederhergestellt`);
 		});
 		return version.number;
+	}
+
+	// --- Addresses in the portal -------------------------------------------
+
+	/** Keys count as well: until 0.8.0 they stood in the address, those links must stay right */
+	private slugOwner(slug: string): { id: number; title: string } | null {
+		return (this.db
+			.prepare(
+				`SELECT i.id, i.title FROM slug s JOIN item i ON i.id = s.item_id WHERE s.slug = :slug
+				UNION ALL SELECT id, title FROM item WHERE key = :slug`
+			)
+			.get({ slug }) ?? null) as { id: number; title: string } | null;
+	}
+
+	/** `wanted`, or with the first number that makes it free for this item */
+	private freeSlug(wanted: string, id: number): string {
+		for (let n = 1; ; n++) {
+			const slug = n > 1 ? `${wanted}-${n}` : wanted;
+			const owner = this.slugOwner(slug);
+			if (owner ? owner.id === id : !RESERVED.has(slug)) return slug;
+		}
+	}
+
+	/**
+	 * Sets the name in the address of an item. `typed`: what somebody wants, refused when it
+	 * belongs to something else; empty makes one from the title; missing only fills a gap.
+	 * A name that was public stays with its item until that is deleted for good, so an old
+	 * link never leads to something else. Returns the new name if there was another before.
+	 */
+	private giveSlug(id: number, typed?: string): string | null {
+		const item = this.item(id)!;
+		const before = item.slug;
+		let slug = before;
+		if (typed) {
+			slug = typed;
+			const free = this.freeSlug(typed, id);
+			if (free !== typed) {
+				const owner = this.slugOwner(typed);
+				throw new Problem(
+					`Den Namen „${typed}“ in der Adresse ${owner ? `hat schon „${owner.title}“` : 'braucht die App selbst'}. Frei ist „${free}“.`
+				);
+			}
+		} else if (!before || typed === '') slug = this.freeSlug(slugOf(item.title), id);
+		if (slug !== before) {
+			this.db.prepare('DELETE FROM slug WHERE item_id = ? AND used = 0').run(id);
+			this.db.prepare('UPDATE slug SET current = 0 WHERE item_id = ?').run(id);
+			this.db
+				.prepare(
+					'INSERT INTO slug (slug, item_id, current) VALUES (?, ?, 1) ON CONFLICT (slug) DO UPDATE SET current = 1'
+				)
+				.run(slug, id);
+		}
+		if (item.live)
+			this.db.prepare('UPDATE slug SET used = 1 WHERE item_id = ? AND current = 1').run(id);
+		return before && slug !== before ? slug : null;
+	}
+
+	/** Everything an older app took in. What is published gets the plain names, oldest first. */
+	private nameMissing(): void {
+		transaction(this.db, () => {
+			const missing = this.db
+				.prepare(
+					`SELECT id FROM item WHERE id NOT IN (SELECT item_id FROM slug WHERE current = 1)
+					ORDER BY live = 1 AND trashed_at IS NULL DESC, id`
+				)
+				.all() as { id: number }[];
+			for (const { id } of missing) this.giveSlug(id);
+		});
+	}
+
+	/** The published item behind a name, also an earlier or a slightly different one */
+	named(name: string): Pick<LiveItem, 'key' | 'slug' | 'kind' | 'url'> | null {
+		const row = this.db
+			.prepare(
+				`SELECT i.key, ${SLUG_OF}, ${KIND_OF}, i.url FROM slug s JOIN item i ON i.id = s.item_id
+				WHERE s.slug = ? AND i.live = 1 AND i.trashed_at IS NULL`
+			)
+			.get(plain(name));
+		return row ? ({ ...row } as ReturnType<Library['named']>) : null;
 	}
 
 	// --- Upload ------------------------------------------------------------
@@ -620,6 +725,8 @@ export class Library {
 					now,
 					itemId
 				);
+			const named = this.giveSlug(itemId, values.slug);
+			if (named) this.note(actor, `„${values.title}“: Name in der Adresse jetzt „${named}“`);
 			for (const v of this.versions(itemId).slice(LIMITS.versions)) {
 				this.db.prepare('DELETE FROM version WHERE id = ?').run(v.id);
 				removed.push(v.token);
@@ -688,7 +795,7 @@ export class Library {
 	// --- Portal --------------------------------------------------------------
 
 	private readonly selectLive = `
-		SELECT i.key, i.title, i.description, ${KIND_OF}, i.url, i.emoji, i.updated_at AS updated
+		SELECT i.key, ${SLUG_OF}, i.title, i.description, ${KIND_OF}, i.url, i.emoji, i.updated_at AS updated
 		FROM item i WHERE i.live = 1 AND i.trashed_at IS NULL`;
 
 	live(): LiveItem[] {
@@ -700,7 +807,8 @@ export class Library {
 
 	/**
 	 * One published item with its links, null when there is none (any more).
-	 * `page`: which of its pages to open; one that does not exist opens the first
+	 * `page`: which of its pages to open, a folder means its index.html. One that does not
+	 * exist opens the first; what that is called is not told
 	 */
 	liveItem(
 		key: string,
@@ -711,12 +819,14 @@ export class Library {
 		if (!place) return null;
 		const row = this.db.prepare('SELECT links FROM extract WHERE token = ?').get(place.token) as
 			{ links: string } | undefined;
-		const known = page !== null && this.file(place.token, page) !== null;
+		const wanted = (page ?? '').normalize('NFC');
+		const index = `${wanted.replace(/\/$/, '')}/index.html`;
+		const found = [wanted, index].find((p) => this.file(place.token, p) !== null) ?? '';
 		return {
 			item: { ...item } as LiveItem,
-			page: known ? page : '',
+			page: found && wanted,
 			links: row ? JSON.parse(row.links) : [],
-			markdown: extension(known ? page : place.start) === 'md'
+			markdown: extension(found || place.start) === 'md'
 		};
 	}
 

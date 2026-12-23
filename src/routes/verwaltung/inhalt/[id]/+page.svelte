@@ -17,7 +17,8 @@
 		description: item.description,
 		kind: item.kind,
 		...(item.url !== null && { url: item.url }),
-		emoji: item.emoji
+		emoji: item.emoji,
+		slug: item.slug
 	});
 	let values = $state((() => ({ ...saved }))());
 	const dirty = $derived(JSON.stringify(values) !== JSON.stringify(saved));
@@ -67,14 +68,15 @@
 {:else}
 	<p>
 		{#if item.live}<strong class="ok">Im Portal</strong>
-			<span class="muted">{item.url === null ? 'unter' : 'führt zu'} {address}</span>
+			<span class="muted">{item.url === null ? 'unter' : 'führt zu'} {item.url ?? address}</span>
 		{:else}<strong class="warn">Entwurf</strong>
 			<span class="muted">Nur hier in der Verwaltung zu sehen.</span>{/if}
 	</p>
 	<div class="buttons">
 		<a
 			class="btn"
-			href={item.url ?? `${data.content}/i/${item.token}/`}
+			href={item.url ??
+				(item.live ? publicAddress(data, item) : `${data.content}/i/${item.token}/`)}
 			target="_blank"
 			rel="noopener noreferrer external"
 		>
@@ -101,7 +103,7 @@
 	<section aria-labelledby="properties">
 		<h2 id="properties">Eigenschaften</h2>
 		<form onsubmit={save}>
-			<PropertyFields bind:values limits={data.limits} />
+			<PropertyFields bind:values portal={data.portal} limits={data.limits} />
 			<div class="buttons">
 				<button class="btn primary" disabled={busy || !dirty}>Eigenschaften speichern</button>
 				{#if dirty}<button type="button" class="btn" onclick={() => (values = { ...saved })}>

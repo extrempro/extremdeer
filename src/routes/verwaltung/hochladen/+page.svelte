@@ -22,13 +22,15 @@
 					title: data.item.title,
 					description: data.item.description,
 					kind: data.item.kind,
-					emoji: data.item.emoji
+					emoji: data.item.emoji,
+					slug: data.item.slug
 				}
 			: {
 					title: '',
 					description: '',
 					kind: 'handbuch',
-					emoji: ''
+					emoji: '',
+					slug: ''
 				};
 	let values = $state(initial());
 	let folder = $state(String((() => data.folder)() ?? ''));
@@ -250,7 +252,7 @@
 					</select>
 				</div>
 			{/if}
-			<PropertyFields bind:values limits={data.limits} {suggested} />
+			<PropertyFields bind:values portal={data.portal} limits={data.limits} {suggested} />
 			{#if !data.item}
 				<div class="field">
 					<label for="folder">Ordner</label>

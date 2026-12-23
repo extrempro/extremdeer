@@ -2,6 +2,18 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.9.0 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| Name in der Adresse statt Kennung, ohne Anhang | Vorgabe. Die Kennung schützt Veröffentlichtes nicht, die Liste zeigt es ohnehin. Entwürfe und alte Fassungen behalten ihre nicht erratbare Kennung. |
+| Frühere Namen bleiben belegt | Ein verschickter Link darf nie bei etwas anderem ankommen. |
+| Ein neuer Titel ändert den Namen nicht | Adressen sollen halten. Wer will, trägt einen neuen ein. |
+| Eigene Seite als Rahmen im ganzen Fenster | In der Adresszeile steht nur noch die Portal-Adresse, der Inhalt bleibt in der Sandbox. |
+| Angehängtes Skript meldet die Stelle | Das Portal kann nicht in die Sandbox sehen. Es steht am Ende, damit es Zeichensatz und Aufbau der Seite nicht verändert. |
+| Weiterleitungen mit 307 | Ein Eintrag kann seinen früheren Namen zurückbekommen, der Browser darf sich nichts dauerhaft merken. |
+| Neue Tabelle für Namen | Die bestehenden Tabellen bleiben unangetastet. Zurück auf 0.8.0 geht es nur mit der Sicherung von vorher. |
+
 ## 0.8.0 – 23.12.2026
 
 | Entscheidung | Grund |

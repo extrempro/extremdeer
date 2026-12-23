@@ -12,6 +12,8 @@ export const LIMITS = {
 	form: 256 * 1024,
 	title: 120,
 	description: 300,
+	/** name in the address of the portal */
+	slug: 80,
 	/** address of a link */
 	url: 2000,
 	/** entries that only lead to another page, the trash included */

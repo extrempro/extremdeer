@@ -1,10 +1,11 @@
 import { createReadStream } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { open, readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import type { RequestHandler } from '@sveltejs/kit';
 import { library } from '#lib/server/config.ts';
-import { forwardPage, parseRange } from '#lib/server/delivery.ts';
+import { followedBy, forwardPage, parseRange } from '#lib/server/delivery.ts';
 import { MAX_MARKDOWN, markdownPage } from '#lib/server/markdown.ts';
+import { REPORTER, takesReporter } from '#lib/server/reporter.ts';
 import type { StoredFile } from '#lib/server/store/library.ts';
 import { decodeText } from '#lib/server/store/text.ts';
 import { DOWNLOAD, extension } from '#lib/server/store/types.ts';
@@ -25,7 +26,7 @@ const notFound = () =>
 
 type Address = { key: string; path: string };
 
-export const GET: RequestHandler<Address> = ({ params, url, request }) => {
+export const GET: RequestHandler<Address> = async ({ params, url, request }) => {
 	const store = library();
 	const place = store.locate(params.key);
 	if (!place) return notFound();
@@ -52,24 +53,43 @@ export const GET: RequestHandler<Address> = ({ params, url, request }) => {
 		file = index;
 	}
 
-	const headers = new Headers({ 'Content-Type': file.type, ETag: file.tag, Vary: 'Origin' });
+	const end = file.type.startsWith('text/html') && (await canReport(file)) ? REPORTER : '';
+	// Another version may add another script, so the tag of the file alone is not enough
+	const tag = end ? `"${VERSION}-${file.tag.slice(1)}` : file.tag;
+	const headers = new Headers({ 'Content-Type': file.type, ETag: tag, Vary: 'Origin' });
 	if (file.type === DOWNLOAD) headers.set('Content-Disposition', 'attachment');
 	// Pages in the sandbox have the origin "null"; browsers ask for permission for fonts and modules
 	if (request.headers.get('origin') === 'null' && /^(font\/|text\/javascript)/.test(file.type)) {
 		headers.set('Access-Control-Allow-Origin', 'null');
 	}
-	if (request.headers.get('if-none-match') === file.tag) {
+	if (request.headers.get('if-none-match') === tag) {
 		return new Response(null, { status: 304, headers });
 	}
 	if (/^(audio|video)\//.test(file.type)) headers.set('Accept-Ranges', 'bytes');
 	const range = headers.has('Accept-Ranges')
 		? parseRange(request.headers.get('range'), file.size)
 		: null;
-	headers.set('Content-Length', String(range ? range.end - range.start + 1 : file.size));
+	const size = file.size + Buffer.byteLength(end);
+	headers.set('Content-Length', String(range ? range.end - range.start + 1 : size));
 	if (range) headers.set('Content-Range', `bytes ${range.start}-${range.end}/${file.size}`);
-	const body = file.size ? Readable.toWeb(createReadStream(file.disk, range ?? {})) : null;
-	return new Response(body as ReadableStream | null, { status: range ? 206 : 200, headers });
+	const status = range ? 206 : 200;
+	if (!file.size || request.method === 'HEAD') return new Response(null, { status, headers });
+	const body = end
+		? Readable.from(followedBy(file.disk, end))
+		: createReadStream(file.disk, range ?? {});
+	return new Response(Readable.toWeb(body) as ReadableStream, { status, headers });
 };
+
+async function canReport({ disk, size }: StoredFile): Promise<boolean> {
+	if (!size) return false;
+	const file = await open(disk);
+	try {
+		const { buffer } = await file.read(Buffer.alloc(2), 0, 2, 0);
+		return takesReporter(buffer);
+	} finally {
+		await file.close();
+	}
+}
 
 /** Finished pages, so that many readers do not make the server convert again and again */
 const pages = new Map<string, string>();
@@ -81,7 +101,7 @@ async function markdown(file: StoredFile, name: string, scheme: Scheme, known: s
 	if (known === tag) return new Response(null, { status: 304, headers });
 	let page = pages.get(tag);
 	if (page === undefined) {
-		page = markdownPage(decodeText(await readFile(file.disk)), name, scheme);
+		page = markdownPage(decodeText(await readFile(file.disk)), name, scheme) + REPORTER;
 		if (pages.size >= MAX_PAGES) pages.delete(pages.keys().next().value!);
 		pages.set(tag, page);
 	}

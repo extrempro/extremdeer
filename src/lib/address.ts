@@ -1,7 +1,21 @@
-import type { ItemKind } from '#lib/server/store/library.ts';
+/** Which page of an item, and where on it. Not encoded; no path means the first page */
+type Place = { path: string; anchor?: string };
 
-/** Where readers find an item: a link at its own address, tools as a page of their own, the rest in the portal. */
-export const publicAddress = (
-	{ portal, content }: { portal: string; content: string },
-	{ key, kind, url }: { key: string; kind: ItemKind; url: string | null }
-): string => url ?? (kind === 'werkzeug' ? `${content}/i/${key}/` : `${portal}/lesen/${key}`);
+const anchorOf = ({ anchor }: Place): string => (anchor ? `#${encodeURIComponent(anchor)}` : '');
+
+/** "kapitel/drei.html#pipes", for the address of a page of its own */
+export const placePath = (place: Place): string =>
+	place.path.split('/').map(encodeURIComponent).join('/') + anchorOf(place);
+
+/** "?seite=…&stelle=…", for the reader in the portal */
+export const placeQuery = ({ path, anchor }: Place): string => {
+	const query = new URLSearchParams({
+		...(path && { seite: path }),
+		...(anchor && { stelle: anchor })
+	});
+	return query.size ? `?${query}` : '';
+};
+
+/** Where readers find an item. The portal passes on to other pages itself. */
+export const publicAddress = ({ portal }: { portal: string }, { slug }: { slug: string }): string =>
+	`${portal}/${slug}/`;

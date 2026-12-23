@@ -3,6 +3,16 @@ export type Release = { version: string; date: string; items: string[] };
 /** What people notice in the app, newest first. Technical changes only go into CHANGELOG.md. */
 export const RELEASES: Release[] = [
 	{
+		version: '0.9.0',
+		date: '2026-12-23',
+		items: [
+			'Inhalte haben jetzt lesbare Adressen, zum Beispiel /shell-handbuch/. Alte Links gehen weiter.',
+			'Die Adresse merkt sich, wo du im Handbuch bist. Neuladen und Lesezeichen führen genau dorthin.',
+			'Beim Lesen gibt es einen Knopf zum Drucken.',
+			'In der Verwaltung lässt sich der Name in der Adresse selbst eintragen.'
+		]
+	},
+	{
 		version: '0.8.0',
 		date: '2026-12-23',
 		items: [

@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { afterNavigate, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { scheme } from '#lib/client/scheme.svelte.ts';
+	import { placePath, placeQuery, publicAddress } from '#lib/address.ts';
 	import Effects from '#lib/components/Effects.svelte';
 	import Marked from '#lib/components/Marked.svelte';
 	import { formatDay, hostOf, KIND, SHORT_KIND } from '#lib/format.ts';
-	import { SCHEME_KEY } from '#lib/schemes.ts';
 
 	let { data } = $props();
 	const PAGE = 200;
@@ -18,20 +17,11 @@
 	});
 
 	type Item = (typeof data.items)[number];
-	/** Address on the content host. Only Markdown looks at the colours */
-	const page = ({ key, hit, url }: Item, exact = false) => {
-		if (url !== null) return url;
-		const place = exact ? hit?.place : null;
-		const path = place ? place.path.split('/').map(encodeURIComponent).join('/') : '';
-		const anchor = place?.anchor ? `#${encodeURIComponent(place.anchor)}` : '';
-		return `${data.content}/i/${key}/${path}?${SCHEME_KEY}=${scheme.now ?? data.scheme}${anchor}`;
-	};
-	const reader = ({ key, hit }: Item) => {
-		const address = resolve('/(portal)/lesen/[key]', { key });
-		if (!hit?.place) return address;
-		const { path, anchor } = hit.place;
-		return `${address}?${new URLSearchParams({ seite: path, ...(anchor && { stelle: anchor }) })}`;
-	};
+	/** A page of its own: the content without the portal around it, or the page a link leads to */
+	const page = ({ slug, hit, url }: Item, exact = false) =>
+		url ?? `${publicAddress(data, { slug })}${exact && hit?.place ? placePath(hit.place) : ''}`;
+	const reader = ({ slug, hit }: Item, exact = false) =>
+		`${resolve('/(portal)/lesen/[name]', { name: slug })}/${exact && hit?.place ? placeQuery(hit.place) : ''}`;
 	/** The whole address only when something in it was found */
 	const foundAddress = ({ hit }: Item) => (hit?.address?.some((p) => p.hit) ? hit.address : null);
 	/** One line may cut off exactly what was found */
@@ -66,12 +56,11 @@
 						{@render name(item)}<span class="visually-hidden">, öffnet neuen Tab</span>
 					</a>
 				{:else}
-					<a
-						class="title tint {item.kind}"
-						href={resolve('/(portal)/lesen/[key]', { key: item.key })}
-					>
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- built from resolve() -->
+					<a class="title tint {item.kind}" href={reader(item)}>
 						{@render name(item)}
 					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{/if}
 				<span class="about" class:uncut={uncut(item)}>
 					{#if item.url !== null}{@render goal(item)}{item.description
@@ -102,7 +91,7 @@
 							</a>
 						{:else}
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- built from resolve() -->
-							<a href={reader(item)}>{@render passage(place)}</a>
+							<a href={reader(item, true)}>{@render passage(place)}</a>
 						{/if}
 						<p><Marked parts={place.text} /></p>
 					</div>

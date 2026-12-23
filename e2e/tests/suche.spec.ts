@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { check, content, open, portal, publish, unique } from './helfer.ts';
+import { check, content, open, portal, publish, unique, contentAddress } from './helfer.ts';
 
 const page1 = (word: string) =>
 	`<!doctype html><html lang="de"><meta charset="utf-8"><title>Buch</title><h1>Buch</h1>
@@ -228,16 +228,17 @@ test('Falsche Stelle in der Adresse schadet nicht', async ({ page }) => {
 	await publish(page, 'a.html', page1('x'), title);
 	await open(page);
 	await page.getByRole('link', { name: title, exact: true }).click();
-	await expect(page).toHaveURL(/\/lesen\//);
-	const key = page.url().split('/').at(-1)!;
+	await expect(page).toHaveURL(/\/stelle-\w+\/$/);
+	const address = page.url();
+	const target = await contentAddress(page, address);
 	for (const [path, start] of [
 		['?seite=../../x&stelle=%22%3E%3Cb%3E', ''],
 		['?seite=https://example.com', ''],
 		['?seite=a.html&stelle=stau', 'a.html#stau']
 	]) {
-		await page.goto(`${portal}/lesen/${key}${path}`);
+		await page.goto(address + path);
 		const src = await page.locator('iframe.reader').getAttribute('src');
-		expect(src).toContain(`${content}/i/${key}/${start}`);
+		expect(src).toContain(target + start);
 		expect(src).not.toMatch(/example|\.\.|<|"/);
 	}
 });

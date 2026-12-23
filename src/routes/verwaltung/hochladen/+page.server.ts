@@ -21,7 +21,8 @@ export const load: PageServerLoad = ({ url }) => {
 			upload: LIMITS.upload,
 			title: LIMITS.title,
 			description: LIMITS.description,
-			url: LIMITS.url
+			url: LIMITS.url,
+			slug: LIMITS.slug
 		}
 	};
 };

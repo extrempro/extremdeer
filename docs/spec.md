@@ -1,6 +1,6 @@
 # extremdeer – Spezifikation
 
-Stand: Version 0.8.0 · 23.12.2026
+Stand: Version 0.9.0 · 23.12.2026
 
 Kennzeichnung: **Muss** – entschieden · **Vorschlag** – noch nicht bestätigt · **Zurückgestellt** – später · **[OFFEN]** – zu entscheiden.
 
@@ -68,7 +68,9 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Umgesetzt in 0.6.0** Links öffnen in einem neuen Tab, der Zielrechner steht vor der Beschreibung
 - **Umgesetzt in 0.7.0** Reihenfolge umschalten: A–Z (beim Suchen: beste zuerst) oder neueste zuerst. Ersetzt die Filter aus 0.4.0
 - **Umgesetzt in 0.4.0** Pfeiltasten gehen durch die Titel, Enter öffnet
-- **Umgesetzt in 0.3.0** Lesen im Portal (`/lesen/<Kennung>`) oder als eigene Seite; Werkzeuge öffnen als eigene Seite in einem neuen Tab. Link kopieren, Original herunterladen
+- **Umgesetzt in 0.9.0** Lesen im Portal (`/lesen/<Name>/`) oder als eigene Seite im ganzen Fenster (`/<Name>/`); Werkzeuge öffnen als eigene Seite in einem neuen Tab. In der Adresszeile steht immer die Portal-Adresse. Link kopieren, drucken, Original herunterladen
+- **Umgesetzt in 0.9.0** Wer im Inhalt blättert, sieht die Stelle in der Adresse (`/<Name>/kapitel.html#stelle`). Neuladen, Zurück, Lesezeichen und verschickte Links führen dorthin, beim Neuladen auch an die gescrollte Stelle. Wechselt ein Inhalt die Kapitel nur per Skript, ohne seine Adresse zu ändern, geht das nicht
+- **Umgesetzt in 0.9.0** Adressen bis 0.8.0 (`/lesen/<Kennung>`) führen weiter auf die neue
 - **Umgesetzt in 0.3.0** Links auf fremde Internetseiten, Mail- und Telefonadressen sind in Inhalten gesperrt. Das Portal zeigt sie zum Kopieren an, höchstens 200 je Inhalt; Links, die erst ein Skript erzeugt, fehlen
 - **Umgesetzt in 0.3.0** Acht Farbschemas, wählbar im Browser: Nacht (ab Werk), Papier, Sand, Bernstein, Grün, Blau, Beere, Kontrast
 - **Umgesetzt in 0.3.0** Das Portal gibt weder Namen von Personen noch Ordner oder Entwürfe preis
@@ -84,6 +86,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Umgesetzt in 0.6.0** Links auf andere Seiten eintragen: nur `https`, ohne Zugangsdaten, höchstens 2.000 Zeichen und 1.000 Links; Ordner, Entwurf, Papierkorb und Protokoll wie bei Dateien, keine Fassungen
 - **Umgesetzt in 0.8.0** Titel und Beschreibung werden vorgeschlagen, erkennbar und änderbar. HTML: Seitentitel, sonst erste Überschrift; Beschreibung der Seite, sonst erster Absatz. Markdown: Kopf der Datei, sonst erste Überschrift und erster Absatz. Nur leere Felder werden gefüllt, bei neuen Fassungen gar nicht; ohne Fund bleiben sie leer. Titel höchstens 120, Beschreibung höchstens 160 Zeichen
 - **Umgesetzt in 0.8.0** Bei Links liest der Server dafür einmal den Anfang der Seite, sobald die Adresse eingetragen ist: nur öffentliche Adressen, nur `https` auf Port 443, höchstens 512 KB, 6 Sekunden und 3 Weiterleitungen. Interne Adressen ruft er nie ab; solche Links trägt man von Hand ein
+- **Umgesetzt in 0.9.0** Jeder Eintrag, auch ein Link, hat einen Namen in der Adresse. Er kommt aus dem Titel, bei gleichem Titel mit einer Zahl dahinter, und lässt sich ändern: a–z, 0–9 und Bindestrich, höchstens 80 Zeichen; Umlaute werden umgeschrieben. Trägt jemand einen vergebenen oder von der App gebrauchten Namen ein, lehnt sie ihn ab und nennt einen freien. Ein späterer neuer Titel ändert den Namen nicht. Ein Name, der einmal veröffentlicht war, führt weiter zum Eintrag und bleibt belegt, bis dieser endgültig gelöscht ist
 - **Muss** Entwurf oder veröffentlicht. Entwürfe sind unter ihrer Adresse nicht erreichbar
 - **Muss** Die letzten 10 Fassungen je Inhalt mit Wiederherstellen; der Link bleibt gleich
 - **Muss** Download gibt die hochgeladene Datei unverändert zurück
@@ -95,6 +98,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 ### 5.2.1 Auslieferung der Inhalte
 
 - Adresse `/i/<Kennung>/<Pfad>` auf der Inhalte-Adresse. Die Kennung ist zufällig und bleibt über alle Fassungen gleich
+- **Umgesetzt in 0.9.0** An ausgelieferte HTML-Seiten hängt die App ein kleines Skript an. Es meldet dem Portal die Stelle und druckt auf dessen Wunsch. Gespeicherte Datei und Download bleiben unverändert
 - Vorschau für Entwürfe, alte Fassungen und Uploads über eine eigene, nicht erratbare Kennung
 - **Muss** Keine HTTP-Weiterleitung: Die Sperre nach außen blockiert in Inhalten jede. Ordner ohne Schrägstrich schickt eine kleine Seite weiter
 - Unbekannte Dateitypen und PDF nur als Download

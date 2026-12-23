@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { makeZip } from '../../src/lib/server/store/test-zip.ts';
-import { admin, check, content, PORT, portal, unique } from './helfer.ts';
+import { admin, check, content, contentAddress, PORT, portal, unique } from './helfer.ts';
 
 const ME = 'ina@example.com';
 
@@ -92,12 +92,12 @@ test('Handbuch hochladen, ansehen, ersetzen, zurückholen und unverändert herun
 	await page.getByRole('link', { name: title }).click();
 	await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 	await check(page);
-	const link = (await page.getByText('unter http').innerText()).replace('unter ', '');
-	expect(link).toContain(`${portal}/lesen/`);
-	const address = `${link.replace(`${portal}/lesen/`, `${content}/i/`)}/`;
+	const link = (await page.getByText(/^unter http/).innerText()).replace('unter ', '');
+	expect(link).toBe(`${portal}/${title.toLowerCase().replaceAll(' ', '-')}/`);
 
 	// Wer liest, schickt keinen Namen mit
 	const reader = await browser.newPage();
+	const address = await contentAddress(reader, link);
 	const problems: string[] = [];
 	reader.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
 	await reader.goto(address);
@@ -199,7 +199,17 @@ test('Vorschläge aus der Datei folgen der Startseite und überschreiben nichts'
 	await expect(title).toHaveValue('Seite B');
 	await expect(page.getByText('Vorschlag aus der Datei')).toHaveCount(2);
 	await check(page);
+	const name = page.getByLabel('Name in der Adresse');
+	await expect(name).toHaveValue('seite-b');
 	await title.fill('Eigener Titel');
+	await expect(name).toHaveValue('eigener-titel');
+	await name.fill('Mein Übungsbuch');
+	await name.press('Tab');
+	await expect(name).toHaveValue('mein-uebungsbuch');
+	await expect(page.getByText(`Im Portal unter ${portal}/mein-uebungsbuch/`)).toBeVisible();
+	await title.fill('Eigener  Titel');
+	await title.fill('Eigener Titel');
+	await expect(name).toHaveValue('mein-uebungsbuch');
 	await expect(page.getByText('Vorschlag aus der Datei')).toHaveCount(1);
 	await start.selectOption('c.html');
 	await expect(title).toHaveValue('Eigener Titel');
@@ -318,7 +328,7 @@ test('Ziehen: Inhalt in einen Ordner, Datei vom Rechner', async ({ page, isMobil
 	await expect(page.getByText('Handbuch erkannt')).toBeVisible();
 });
 
-test('Eigenschaften ändern, Entwurf ist nicht öffentlich', async ({ page, request }) => {
+test('Eigenschaften ändern, Entwurf ist nicht öffentlich', async ({ page, request, browser }) => {
 	const title = unique('Entwurf');
 	await add(page, title, 'Als Entwurf speichern');
 	await page.getByRole('link', { name: title }).click();
@@ -331,9 +341,11 @@ test('Eigenschaften ändern, Entwurf ist nicht öffentlich', async ({ page, requ
 	await expect(button(page, 'Eigenschaften speichern')).toBeDisabled();
 
 	await button(page, 'Veröffentlichen').click();
-	const link = (await page.getByText('unter http').innerText()).replace('unter ', '');
-	expect(link).toContain(`${portal}/lesen/`);
-	const address = `${link.replace(`${portal}/lesen/`, `${content}/i/`)}/`;
+	const link = (await page.getByText(/^unter http/).innerText()).replace('unter ', '');
+	expect(link).toMatch(/\/entwurf-\w+\/$/);
+	const reader = await browser.newPage();
+	const address = await contentAddress(reader, link);
+	await reader.close();
 	const { host, pathname } = new URL(address);
 	const get = async () =>
 		(

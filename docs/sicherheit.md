@@ -20,6 +20,8 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 | Portal | gibt keine Namen, Dateinamen, Ordner und Vorschau-Kennungen heraus; Links aus Inhalten nur als Text; Original nur als Download | `library.test.ts`, `portal.spec.ts` |
 | Eingetragene Links | nur `https`, ohne Zugangsdaten, ohne unsichtbare Zeichen; geprüft auf dem Server; öffnen ohne Herkunft und ohne Zugriff auf das Portal| `url.test.ts`, `links.spec.ts` |
 | Abruf für Vorschläge | nur mit Anmeldename und von der eigenen Seite; nur `https`, Port 443 und Hostnamen; alle aufgelösten Adressen müssen öffentlich sein, verbunden wird genau mit der geprüften, bei jeder Weiterleitung neu; Zertifikat geprüft; höchstens 512 KB, 6 Sekunden, 3 Weiterleitungen, 3 zugleich; weitergegeben wird nur Titel und Beschreibung als Text | `fetch-page.test.ts`, `suggest.test.ts`, `links.spec.ts` |
+| Namen in der Adresse | nur a–z, 0–9 und Bindestrich; öffnen nur Veröffentlichtes, sonst dieselbe Antwort wie bei Unbekanntem; feste Seiten der App haben Vorrang | `slug.test.ts`, `library.test.ts`, `portal.spec.ts` |
+| Meldungen aus Inhalten | zählen nur aus dem eigenen Rahmen; angenommen wird allein eine Stelle im selben Inhalt, als Text in der eigenen Adresse | `place.test.ts`, `portal.spec.ts` |
 | Suche | nur Veröffentlichtes in der aktuellen Fassung; Eingabe höchstens 100 Zeichen und 8 Wörter, als Parameter an die Datenbank; Ausgabe nur als Text | `search.test.ts`, `library.test.ts`, `suche.spec.ts` |
 | Markdown | wird nur auf der Inhalte-Adresse und in der Sandbox als HTML ausgeliefert, höchstens 256 KB je Datei, begrenzte Verschachtelung | `markdown.test.ts`, `portal.spec.ts` |
 | Änderungen | Anmeldename, Herkunft und Größe werden zentral geprüft, jede Änderung steht im Protokoll | `hooks.server.ts`, `verwaltung.spec.ts` |
@@ -47,6 +49,9 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 - **Werkzeuge der CI:** Semgrep ist auf eine Version festgelegt, seine Unterpakete nicht. Der Job hat nur Leserechte.
 
 - **Der Server ruft eingetragene Adressen ab:** Das können nur Verwaltende auslösen. Wer eine Adresse einträgt, erfährt, ob der Server sie erreicht und ob ein Name intern vergeben ist. Interne Systeme mit **öffentlicher** Adresse kann die App nicht erkennen; dafür die Regel in der Firewall setzen, siehe [inbetriebnahme.md](inbetriebnahme.md).
+
+- **Inhalte füllen das Fenster unter der Portal-Adresse:** Ein Inhalt könnte so aussehen wie das Portal selbst. Auf dessen Daten kommt er auch dann nicht. Inhalte stellen nur Verwaltende ein.
+- **Namen von Links leiten weiter:** `/<Name>/` eines eingetragenen Links führt auf die fremde Seite. Ziele tragen nur Verwaltende ein.
 
 ## Stand je ASVS-Kapitel
 
@@ -79,6 +84,22 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 - Ausgehend dem Container nur DNS und Port 443 ins Internet erlauben, eigene Netze sperren ([inbetriebnahme.md](inbetriebnahme.md), Schritt 1).
 - Sicherungen auf ein anderes Gerät legen und das Wiederherstellen einmal im Jahr üben.
 - Prüfung nach größeren Änderungen wiederholen.
+
+## Nachprüfung 0.9.0
+
+Berührt: Adressen und Weiterleitungen des Portals, Auslieferung der Inhalte, Datenbank, Formulare der Verwaltung, Paketdateien. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz und im Browser, nur lokal.
+
+| # | Fund (vor der Veröffentlichung) | Schwere | Bezug | Stand |
+|---|---|---|---|---|
+| P1 | HTML-Seiten, die jemand anfragt und nicht liest, ließen die Datei offen; nach genug Anfragen antwortete die App bis zum Neustart mit Fehlern | hoch | V15 | behoben vor 0.9.0, `delivery.test.ts` |
+| P2 | Ein Inhalt konnte in die Adresszeile eine andere Seite des Portals schreiben | niedrig | V3 | behoben vor 0.9.0, `place.test.ts`, `portal.spec.ts` |
+| P3 | Die Kennung eines Eintrags ließ sich als Name eintragen; alte Links liefen im Kreis oder führten zum falschen Eintrag | niedrig | V2 | behoben vor 0.9.0, `library.test.ts` |
+| P4 | Ein neuer Name beim Hochladen einer Fassung fehlte im Protokoll | niedrig | V16 | behoben vor 0.9.0, `library.test.ts` |
+| P5 | Ein Inhalt konnte mit vielen Meldungen seinen eigenen Tab einfrieren | niedrig | V15 | behoben vor 0.9.0: höchstens fünf je Sekunde, `place.test.ts` |
+
+Ohne Fund geprüft: Entwürfe und Unbekanntes geben dieselbe Antwort; Weiterleitungen nach außen und eingeschleuste Zeilenumbrüche; Dateinamen, Personen und Vorschau-Kennungen in den Daten der Seite; Trennung der drei Adressen; neues Feld ohne Anmeldung, von fremder Seite und mit HTML oder Steuerzeichen; Ausbruch aus dem Rahmen, Cookies, Speicher, neue Fenster; Länge, Zwischenspeicher und Teilabrufe der Auslieferung; viele gleiche Titel.
+
+Nicht geprüft: Zurückgezogenes und Papierkorb über Namen am laufenden System (nur Tests und Code), Firefox und Safari, echte Handys, echter Proxy.
 
 ## Nachprüfung 0.8.0
 

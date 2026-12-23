@@ -19,6 +19,7 @@ export const load: PageServerLoad = ({ params }) => {
 			title: LIMITS.title,
 			description: LIMITS.description,
 			url: LIMITS.url,
+			slug: LIMITS.slug,
 			versions: LIMITS.versions
 		}
 	};

@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { LIMITS } from './limits.ts';
-import { closest, fold, mark, snippet, wordsOf, type Part } from './search.ts';
+import { fold } from '../../fold.ts';
+import { closest, mark, snippet, wordsOf, type Part } from './search.ts';
 import type { Section } from './sections.ts';
 
 /** A found item: marked title, and the best place in its text */

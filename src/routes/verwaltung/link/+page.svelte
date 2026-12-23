@@ -14,7 +14,8 @@
 		description: '',
 		kind: 'link',
 		url: '',
-		emoji: ''
+		emoji: '',
+		slug: ''
 	});
 	let folder = $state(String((() => data.folder)() ?? ''));
 	let form = $state<HTMLFormElement>();
@@ -105,7 +106,14 @@
 	Titel und Beschreibung schlägt der Server vor, sobald die Adresse dasteht.
 </p>
 <form bind:this={form} onsubmit={(e) => (e.preventDefault(), save(true))}>
-	<PropertyFields bind:values limits={data.limits} {suggested} {note} onurl={suggest} />
+	<PropertyFields
+		bind:values
+		portal={data.portal}
+		limits={data.limits}
+		{suggested}
+		{note}
+		onurl={suggest}
+	/>
 	<div class="field">
 		<label for="folder">Ordner</label>
 		<select id="folder" bind:value={folder}>
