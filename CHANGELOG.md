@@ -4,6 +4,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ## Unveröffentlicht
 
+## [0.6.0] – 2026-12-23
+
+### Neu
+
+- Links auf andere Seiten eintragen, mit Titel, Beschreibung, Farbe und Emoji. Sie stehen in der Liste neben den hochgeladenen Inhalten und öffnen in einem neuen Tab
+- Suche findet Links auch nach ihrer Adresse, Filter „Link“
+
+### Geändert
+
+- Die Datenbank bekommt eine Spalte dazu. Zurück auf 0.5.0 geht es nur mit der Sicherung von vorher
+
 ## [0.5.0] – 2026-12-23
 
 ### Neu

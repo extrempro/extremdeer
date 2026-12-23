@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Library, readProperties, type Properties } from './library.ts';
+import { Library, readLink, readProperties, type Properties } from './library.ts';
 import { LIMITS } from './limits.ts';
 import { makeZip } from './test-zip.ts';
 
@@ -232,7 +232,7 @@ describe('portal', () => {
 		const id = await add('A');
 		await add('Entwurf', null, false);
 		expect(lib.live().map((i) => Object.keys(i).sort())).toEqual([
-			['color', 'description', 'emoji', 'key', 'kind', 'title', 'updated']
+			['color', 'description', 'emoji', 'key', 'kind', 'title', 'updated', 'url']
 		]);
 		const { key } = lib.item(id)!;
 		const text = JSON.stringify(lib.liveItem(key));
@@ -358,5 +358,120 @@ describe('search', () => {
 			const took = performance.now() - start;
 			expect(took, query).toBeLessThan(1500);
 		}
+	});
+});
+
+describe('links', () => {
+	const link = (title = 'Tickets', url = 'https://tickets.example.com/neu', live = true) =>
+		lib.createLink({ title, description: '', emoji: '', color: 1, url }, null, live, ME);
+
+	it('go the same way as uploaded content', async () => {
+		const id = link();
+		expect(lib.item(id)).toMatchObject({
+			kind: 'link',
+			url: 'https://tickets.example.com/neu',
+			version: 0,
+			live: true
+		});
+		expect(lib.live()).toMatchObject([{ kind: 'link', url: 'https://tickets.example.com/neu' }]);
+		expect(lib.log(1).entries[0].text).toContain('Link auf https://tickets.example.com/neu');
+		const folder = lib.createFolder(null, 'Hilfe', ME);
+		lib.move([id], [], folder, ME);
+		lib.setLive([id], false, ME);
+		expect(lib.live()).toEqual([]);
+		lib.setLive([id], true, ME);
+		lib.trash([], [folder], ME);
+		expect(lib.live()).toEqual([]);
+		lib.restore([id], ME);
+		expect(lib.live()).toHaveLength(1);
+		lib.trash([id], [], ME);
+		lib.purge([id], ME);
+		expect(lib.items()).toEqual([]);
+	});
+
+	it('have no pages, versions or downloads', async () => {
+		const id = link();
+		const { key } = lib.item(id)!;
+		expect([lib.locate(key), lib.locate(''), lib.liveItem(key), lib.liveOriginal(key)]).toEqual([
+			null,
+			null,
+			null,
+			null
+		]);
+		expect(lib.versions(id)).toEqual([]);
+		const token = await stage();
+		expect(() => lib.publish(token, '', props(), { item: id }, true, ME)).toThrow(
+			'keine Fassungen'
+		);
+		expect(() => lib.update(id, props(), ME)).toThrow('kein');
+		const file = await add();
+		const values = {
+			title: 'x',
+			description: '',
+			emoji: '',
+			color: 0,
+			url: 'https://example.com/'
+		};
+		expect(() => lib.updateLink(file, values, ME)).toThrow('kein Link');
+	});
+
+	it('are found by title, description and address', async () => {
+		link();
+		await add('Buch');
+		const found = (q: string, titleOnly = false) =>
+			lib.search(q, titleOnly).hits.map((h) => h.address?.map((p) => p.text).join(''));
+		expect(found('tickets.example')).toEqual(['tickets.example.com/neu']);
+		expect(found('tickets')).toHaveLength(1);
+		expect(found('neu', true)).toEqual([]);
+		// Not by what every address has, but pasted whole
+		expect(found('https')).toEqual([]);
+		expect(found('https://tickets.example.com/neu')).toHaveLength(1);
+		link('Entwurf', 'https://geheim.example.com/', false);
+		expect(found('geheim')).toEqual([]);
+	});
+
+	it('have a limit and leave no keys in the log', () => {
+		link('Geheim', 'https://example.com/?token=abc123');
+		expect(lib.log(1).entries[0].text).toContain('https://example.com/?…');
+		expect(lib.log(1).entries[0].text).not.toContain('abc123');
+		for (let i = 1; i < LIMITS.links; i++) link(`L${i}`);
+		expect(() => link()).toThrow('Mehr als 1000 Links');
+	});
+
+	it('say in the log when the address changes', () => {
+		const id = link();
+		const before = lib.item(id)!.updated;
+		const values = { title: 'Tickets', description: 'neu', emoji: '', color: 1 };
+		lib.updateLink(id, { ...values, url: 'https://tickets.example.com/neu' }, ME);
+		expect(lib.item(id)!.updated).toBe(before);
+		lib.updateLink(id, { ...values, url: 'https://hilfe.example.com/' }, ME);
+		expect(lib.log(1).entries[0].text).toBe(
+			'„Tickets“: Adresse von https://tickets.example.com/neu auf https://hilfe.example.com/ geändert'
+		);
+	});
+
+	it('checks the address on the way in', () => {
+		const form = (url: string) =>
+			new Map([
+				['title', 'T'],
+				['url', url],
+				['kind', 'handbuch']
+			]);
+		expect(readLink(form('example.com'))).toEqual({
+			title: 'T',
+			description: '',
+			emoji: '',
+			color: 0,
+			url: 'https://example.com/'
+		});
+		expect(() => readLink(form('http://example.com'))).toThrow('https');
+		expect(() =>
+			readProperties(
+				new Map([
+					['title', 'T'],
+					['kind', 'link']
+				])
+			)
+		).toThrow('Art');
 	});
 });

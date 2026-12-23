@@ -2,7 +2,9 @@
 	export type Values = {
 		title: string;
 		description: string;
-		kind: 'handbuch' | 'werkzeug' | 'doku';
+		kind: 'handbuch' | 'werkzeug' | 'doku' | 'link';
+		/** only for a link */
+		url?: string;
 		emoji: string;
 		color: number;
 	};
@@ -13,15 +15,38 @@
 </script>
 
 <script lang="ts">
-	import { KIND } from '#lib/format.ts';
+	import { FILE_KIND } from '#lib/format.ts';
 
 	let {
 		values = $bindable(),
 		limits
-	}: { values: Values; limits: { title: number; description: number } } = $props();
+	}: { values: Values; limits: { title: number; description: number; url: number } } = $props();
 	const uid = $props.id();
 </script>
 
+{#if values.kind === 'link'}
+	<div class="field">
+		<label for="{uid}-url">Adresse *</label>
+		<input
+			id="{uid}-url"
+			name="url"
+			type="text"
+			inputmode="url"
+			required
+			maxlength={limits.url}
+			autocomplete="off"
+			autocapitalize="none"
+			spellcheck="false"
+			placeholder="https://example.com/seite"
+			aria-describedby="{uid}-url-help"
+			bind:value={values.url}
+		/>
+		<p id="{uid}-url-help" class="muted">
+			Nur https. Alle im internen Netz sehen die Adresse: keine Links mit Zugangsdaten oder
+			persönlichen Schlüsseln.
+		</p>
+	</div>
+{/if}
 <div class="field">
 	<label for="{uid}-title">Titel *</label>
 	<input
@@ -46,16 +71,16 @@
 		bind:value={values.description}></textarea>
 	<p id="{uid}-description-help" class="muted">Steht neben dem Titel und wird mit durchsucht.</p>
 </div>
-<fieldset>
-	<legend>Art</legend>
-	<div class="choices">
-		{#each Object.entries(KIND) as [value, label] (value)}
-			<label class="choice">
-				<input type="radio" name="kind" {value} bind:group={values.kind} /><span>{label}</span>
-			</label>
-		{/each}
-	</div>
-</fieldset>
+{#if values.kind !== 'link'}<fieldset>
+		<legend>Art</legend>
+		<div class="choices">
+			{#each Object.entries(FILE_KIND) as [value, label] (value)}
+				<label class="choice">
+					<input type="radio" name="kind" {value} bind:group={values.kind} /><span>{label}</span>
+				</label>
+			{/each}
+		</div>
+	</fieldset>{/if}
 <fieldset>
 	<legend>Farbe des Titels</legend>
 	<div class="choices">

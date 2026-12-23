@@ -39,6 +39,7 @@ it('sorts and filters', () => {
 	expect(keys('')).toBe('cba');
 	expect(keys('folge=neu')).toBe('acb');
 	expect(keys('art=doku')).toBe('b');
+	expect(read('art=link').kind).toBe('link');
 	expect(keys('alter=monat')).toBe('a');
 	expect(keys('alter=jahr')).toBe('ca');
 	expect(keys('', ['b', 'a'])).toBe('ba');

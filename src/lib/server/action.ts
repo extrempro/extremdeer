@@ -1,7 +1,11 @@
-import { fail, type ActionFailure } from '@sveltejs/kit';
+import { error, fail, type ActionFailure } from '@sveltejs/kit';
 import { Problem } from './store/problem.ts';
 
 export type Result = { message: string; id?: number };
+
+/** The fields of a form; an unreadable one is the sender's mistake, not ours */
+export const readForm = (request: Request): Promise<FormData> =>
+	request.formData().catch(() => error(400, 'Das Formular ist nicht lesbar.'));
 
 /** Runs a change and turns a Problem into a message for the person. */
 export function attempt(work: () => Result): Result | ActionFailure<{ message: string }> {

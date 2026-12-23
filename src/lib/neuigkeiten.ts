@@ -3,6 +3,14 @@ export type Release = { version: string; date: string; items: string[] };
 /** What people notice in the app, newest first. Technical changes only go into CHANGELOG.md. */
 export const RELEASES: Release[] = [
 	{
+		version: '0.6.0',
+		date: '2026-12-23',
+		items: [
+			'In der Liste stehen jetzt auch Links auf andere Seiten. Sie öffnen in einem neuen Tab.',
+			'In der Verwaltung trägst du sie mit „Link eintragen“ ein.'
+		]
+	},
+	{
 		version: '0.5.0',
 		date: '2026-12-23',
 		items: [

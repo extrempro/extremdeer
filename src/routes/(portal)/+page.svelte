@@ -5,7 +5,7 @@
 	import { scheme } from '#lib/client/scheme.svelte.ts';
 	import Effects from '#lib/components/Effects.svelte';
 	import Marked from '#lib/components/Marked.svelte';
-	import { formatDay, KIND } from '#lib/format.ts';
+	import { formatDay, hostOf, KIND } from '#lib/format.ts';
 	import { SCHEME_KEY } from '#lib/schemes.ts';
 
 	let { data } = $props();
@@ -29,7 +29,8 @@
 
 	type Item = (typeof data.items)[number];
 	/** Address on the content host. Only Markdown looks at the colours */
-	const page = ({ key, hit }: Item, exact = false) => {
+	const page = ({ key, hit, url }: Item, exact = false) => {
+		if (url !== null) return url;
 		const place = exact ? hit?.place : null;
 		const path = place ? place.path.split('/').map(encodeURIComponent).join('/') : '';
 		const anchor = place?.anchor ? `#${encodeURIComponent(place.anchor)}` : '';
@@ -175,7 +176,7 @@
 {#if data.items.length}
 	<ul class="list" class:icons bind:this={list}>
 		{#each data.items.slice(0, shown) as item (item.key)}
-			{@const tool = item.kind === 'werkzeug'}
+			{@const tool = item.kind === 'werkzeug' || item.url !== null}
 			{@const place = item.hit?.place}
 			<li>
 				{#if icons}<span class="emoji" aria-hidden="true">{item.emoji}</span>{/if}
@@ -185,7 +186,7 @@
 							class="title tint c{item.color}"
 							href={page(item)}
 							target="_blank"
-							rel="noopener external"
+							rel="noopener noreferrer external"
 						>
 							{@render name(item)}<span class="visually-hidden">, öffnet neuen Tab</span>
 						</a>
@@ -196,6 +197,12 @@
 						>
 							{@render name(item)}
 						</a>
+					{/if}
+					{#if item.url !== null}
+						<span class="sub">
+							{#if item.hit?.address?.some((p) => p.hit)}<Marked parts={item.hit.address} />
+							{:else}{hostOf(item.url)}{/if}
+						</span>
 					{/if}
 				</div>
 				<span class="about">
@@ -209,7 +216,7 @@
 						class="open"
 						href={page(item)}
 						target="_blank"
-						rel="noopener external"
+						rel="noopener noreferrer external"
 						title="Als eigene Seite öffnen"
 						aria-label="„{item.title}“ als eigene Seite öffnen"
 					>
@@ -218,7 +225,7 @@
 				{/if}
 				{#if place}
 					<div class="passage">
-						{#if tool}<a href={page(item, true)} target="_blank" rel="noopener external">
+						{#if tool}<a href={page(item, true)} target="_blank" rel="noopener noreferrer external">
 								{@render passage(place)}
 							</a>
 						{:else}

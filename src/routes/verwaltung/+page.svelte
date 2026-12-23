@@ -9,7 +9,7 @@
 	import { say } from '#lib/client/toast.svelte.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import { publicAddress } from '#lib/address.ts';
-	import { formatDay, formatSize, KIND } from '#lib/format.ts';
+	import { formatDay, formatSize, hostOf, KIND } from '#lib/format.ts';
 	import { inside, pathTo, withPaths } from '#lib/tree.ts';
 
 	let { data } = $props();
@@ -58,7 +58,7 @@
 			trash ? data.items.filter((i) => i.trashed) : drafts ? alive.filter((i) => !i.live) : alive
 		).filter((i) =>
 			find
-				? hit(`${i.title} ${i.description} ${i.fileName}`) &&
+				? hit(`${i.title} ${i.description} ${i.fileName} ${i.url ?? ''}`) &&
 					(view || here === null || (i.folder !== null && inside(data.folders, i.folder, here)))
 				: view || i.folder === here
 		);
@@ -260,6 +260,9 @@
 			>
 				Hochladen
 			</a>
+			<a class="btn" href="{resolve('/verwaltung/link')}{here === null ? '' : `?ordner=${here}`}">
+				Link eintragen
+			</a>
 			{#if !view}<button class="btn" onclick={() => open('folder')}>Neuer Ordner</button>{/if}
 		{/if}
 	</div>
@@ -388,7 +391,9 @@
 												</span>{/if}{row.item.title}
 										</a>
 										<span class="sub">
-											{KIND[row.item.kind]}, Fassung {row.item.version}{query || view
+											{KIND[row.item.kind]}, {row.item.url === null
+												? `Fassung ${row.item.version}`
+												: hostOf(row.item.url)}{query || view
 												? `, in ${whereabouts(row.item.folder)}`
 												: ''}<span class="narrow">
 												, {formatDay(row.item.updated)}{row.item.live ? '' : ', Entwurf'}
@@ -397,7 +402,7 @@
 									{/if}
 								</th>
 								<td class="date">{row.item ? formatDay(row.item.updated) : ''}</td>
-								<td class="size">{row.item ? formatSize(row.item.size) : ''}</td>
+								<td class="size">{row.item?.url === null ? formatSize(row.item.size) : ''}</td>
 								<td class="state">
 									{#if row.item}<span class:ok={row.item.live} class:warn={!row.item.live}>
 											{row.item.live ? 'Im Portal' : 'Entwurf'}
@@ -421,7 +426,9 @@
 			{:else if drafts}
 				<p class="note">Keine Entwürfe. Alles steht im Portal.</p>
 			{:else}
-				<p class="note">Hier ist noch nichts. Lade eine Datei hoch oder zieh sie hierher.</p>
+				<p class="note">
+					Hier ist noch nichts. Lade eine Datei hoch, zieh sie hierher oder trage einen Link ein.
+				</p>
 			{/if}
 		</div>
 
@@ -431,27 +438,29 @@
 				<h2 class="tint c{item.color}">{item.title}</h2>
 				{#if item.description}<p>{item.description}</p>{/if}
 				<p class="muted">
-					{item.fileName}<br />{KIND[item.kind]}, Fassung {item.version}<br />{formatSize(
-						item.size
-					)}, {formatDay(item.updated)}
+					{#if item.url === null}{item.fileName}<br />{KIND[item.kind]}, Fassung {item.version}<br
+						/>{formatSize(item.size)}, {formatDay(item.updated)}
+					{:else}{item.url}<br />{KIND[item.kind]}, {formatDay(item.updated)}{/if}
 				</p>
 				{#if !item.trashed}
 					<p class="stack">
 						<a
 							class="btn"
-							href="{data.content}/i/{item.token}/"
+							href={item.url ?? `${data.content}/i/${item.token}/`}
 							target="_blank"
-							rel="noopener external"
+							rel="noopener noreferrer external"
 						>
 							Ansehen
 						</a>
-						<a
-							class="btn"
-							href={resolve('/verwaltung/original/[version]', { version: String(item.versionId) })}
-							data-sveltekit-reload
-						>
-							Herunterladen
-						</a>
+						{#if item.url === null}<a
+								class="btn"
+								href={resolve('/verwaltung/original/[version]', {
+									version: String(item.versionId)
+								})}
+								data-sveltekit-reload
+							>
+								Herunterladen
+							</a>{/if}
 						{#if item.live}<button
 								class="btn"
 								onclick={() => copy(publicAddress(data, item), 'Link kopiert.')}

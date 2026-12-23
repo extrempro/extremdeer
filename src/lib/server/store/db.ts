@@ -92,6 +92,10 @@ const MIGRATIONS = [
 	CREATE INDEX section_token ON section (token);
 	-- Read everything again after the start, this time with the text
 	DELETE FROM extract;
+	`,
+	`
+	-- Set for entries that only lead to another page: they have no version and no files
+	ALTER TABLE item ADD COLUMN url TEXT;
 	`
 ];
 

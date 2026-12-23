@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { attempt, ids, toId } from '#lib/server/action.ts';
+import { attempt, ids, toId, readForm } from '#lib/server/action.ts';
 import { library, origins } from '#lib/server/config.ts';
-import { readProperties } from '#lib/server/store/library.ts';
+import { readLink, readProperties } from '#lib/server/store/library.ts';
 import { LIMITS } from '#lib/server/store/limits.ts';
 
 export const load: PageServerLoad = ({ params }) => {
@@ -15,20 +15,29 @@ export const load: PageServerLoad = ({ params }) => {
 		versions: store.versions(item.id),
 		folders: store.folders(),
 		content: origins().content,
-		limits: { title: LIMITS.title, description: LIMITS.description, versions: LIMITS.versions }
+		limits: {
+			title: LIMITS.title,
+			description: LIMITS.description,
+			url: LIMITS.url,
+			versions: LIMITS.versions
+		}
 	};
 };
 
 export const actions: Actions = {
 	save: async ({ request, params, locals }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
 		return attempt(() => {
-			library().update(toId(params.id) ?? 0, readProperties(form), locals.identity!.name!);
+			const store = library();
+			const id = toId(params.id) ?? 0;
+			const actor = locals.identity!.name!;
+			if (store.item(id)?.url != null) store.updateLink(id, readLink(form), actor);
+			else store.update(id, readProperties(form), actor);
 			return { message: 'Gespeichert.' };
 		});
 	},
 	version: async ({ request, params, locals }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
 		return attempt(() => {
 			const number = library().restoreVersion(
 				toId(params.id) ?? 0,
