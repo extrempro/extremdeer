@@ -6,7 +6,7 @@
 		/** only for a link */
 		url?: string;
 		emoji: string;
-		/** name in the address of the portal */
+		/** name in the address of the portal; empty: made from the title */
 		slug: string;
 	};
 	const EMOJIS = '📘 📗 📕 🛠️ 💻 🖨️ 📞 📧 🌐 🔑 🔒 📅 📊 🎨 🚀 ⚡ 🔥 ⭐ ☕ 🍁 🎸 🦌 🐺 🌲'.split(
@@ -42,16 +42,19 @@
 		!!suggested?.[name] && suggested[name] === values[name];
 	const uid = $props.id();
 
-	const shown = $derived(publicAddress({ portal }, { slug: plain(values.slug) || '…' }));
-
-	/** A new name follows the title until somebody writes their own */
-	let follows = $state((() => !values.slug)());
-	$effect(() => {
-		if (follows) values.slug = plain(values.title) && slugOf(values.title);
-	});
+	/**
+	 * Without a name of its own an item gets one from the title. That stays empty in `values`:
+	 * the server makes it and adds a number when it is taken. A name somebody chose is refused.
+	 */
+	let typing = $state(false);
+	const follows = $derived(!values.slug && !typing);
+	const made = $derived(plain(values.title) && slugOf(values.title));
+	const shown = $derived(
+		publicAddress({ portal }, { slug: (follows ? made : plain(values.slug)) || '…' })
+	);
 	function tidy() {
 		values.slug = plain(values.slug);
-		follows = !values.slug;
+		typing = false;
 	}
 </script>
 
@@ -108,12 +111,19 @@
 		autocapitalize="none"
 		spellcheck="false"
 		aria-describedby="{uid}-slug-help"
-		bind:value={values.slug}
-		oninput={() => (follows = false)}
+		bind:value={
+			() => (follows ? made : values.slug),
+			(value) => {
+				typing = true;
+				values.slug = value;
+			}
+		}
 		onchange={tidy}
 	/>
 	<p id="{uid}-slug-help" class="muted">
-		Im Portal unter {shown}. Frühere Namen führen weiter hierher.
+		Im Portal unter {shown}. {follows
+			? 'Ist der Name vergeben, kommt eine Zahl dazu.'
+			: 'Frühere Namen führen weiter hierher.'}
 	</p>
 </div>
 <div class="field">
