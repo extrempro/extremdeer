@@ -52,6 +52,7 @@ test('Verwaltung erkennt den Namen vom Proxy und zeigt keine Geheimnisse', async
 	);
 	await page.goto(admin);
 	await expect(page).toHaveURL(`${admin}/verwaltung`);
+	await page.getByRole('link', { name: 'Prüfseite' }).click();
 	await expect(page.getByTestId('identity')).toHaveText('ina@example.com');
 	expect(await page.content()).not.toContain('geheim-123');
 	await expect(page.getByText(`v${version}`)).toBeVisible();
@@ -106,6 +107,11 @@ test('Jede Adresse liefert nur ihre eigenen Seiten', async ({ page }) => {
 		[`${portal}/%76erwaltung`, 404],
 		[`${portal}/verwaltung/__data.json`, 404],
 		[`${portal}/probe`, 404],
+		[`${portal}/i/abc/`, 404],
+		[`${portal}/verwaltung/protokoll`, 404],
+		[`${admin}/i/abc/`, 404],
+		[`${content}/i/abc/`, 404],
+		[`${content}/verwaltung/original/1`, 404],
 		[`${admin}/neuigkeiten`, 404],
 		[`${admin}/probe`, 404],
 		[`${content}/`, 404],

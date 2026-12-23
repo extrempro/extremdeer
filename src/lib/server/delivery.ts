@@ -1,0 +1,26 @@
+/** Sends the browser on without an HTTP redirect. `target` must already be URL-encoded. */
+export function forwardPage(target: string): Response {
+	const safe = target.replace(/[&"<>';]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
+	return new Response(
+		`<!doctype html><meta charset="utf-8"><title>Weiter</title><meta http-equiv="refresh" content="0;url=./${safe}">`,
+		{ headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+	);
+}
+
+/** A single range, as media players ask for it; everything else gets the whole file. */
+export function parseRange(
+	header: string | null,
+	size: number
+): { start: number; end: number } | null {
+	const match = /^bytes=(\d{1,15})-(\d{0,15})$/.exec(header ?? '');
+	if (!match) return null;
+	const start = Number(match[1]);
+	const end = match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+	return start <= end ? { start, end } : null;
+}
+
+/** File name for a download, readable for old and new browsers. */
+export function attachment(fileName: string): string {
+	const plain = fileName.replace(/[^\w. -]/g, '_');
+	return `attachment; filename="${plain}"; filename*=UTF-8''${encodeURIComponent(fileName).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`;
+}

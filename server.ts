@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { baseHeaders, PROTOCOL_HEADER } from './src/lib/server/headers.ts';
+import { LIMITS } from './src/lib/server/store/limits.ts';
 import { HEALTH_ROUTE, readOrigins, siteForHost, singleHost } from './src/lib/server/sites.ts';
 
 /**
@@ -11,6 +12,8 @@ const origins = readOrigins(process.env);
 // The adapter needs the scheme to compare the origin of forms. It comes from our
 // configuration, never from the request.
 process.env.PROTOCOL_HEADER = PROTOCOL_HEADER;
+// The largest body the adapter reads at all; smaller limits follow in hooks.server.ts
+process.env.BODY_SIZE_LIMIT = String(LIMITS.upload + 1024);
 const { handler } = (await import(new URL('./build/handler.js', import.meta.url).href)) as {
 	handler: (req: IncomingMessage, res: ServerResponse) => void;
 };
