@@ -2,6 +2,18 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.2.0 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| SQLite aus Node.js (`node:sqlite`) ohne ORM | Keine zusätzliche Abhängigkeit. Alle Abfragen stehen in einer Datei, ein ORM würde hier mehr kosten als sparen. Abweichung vom Steckbrief, der Drizzle vorsah. |
+| Eigener kleiner ZIP-Leser | Die ZIP-Funktionen von Node.js sind noch experimentell, eine Bibliothek wäre eine neue Abhängigkeit für fremde Eingaben. Gelesen wird nur, was übliche Programme schreiben, mit festen Grenzen und Tests. |
+| Dateien liegen unter Nummern, Pfade nur in der Datenbank | Ein Pfad aus einem ZIP erreicht nie das Dateisystem. |
+| Original wird zusätzlich aufgehoben | Der Download ist Byte für Byte die hochgeladene Datei. |
+| Upload als reiner Datenstrom statt als Formular | Die Datei muss nicht in den Arbeitsspeicher passen. |
+| Adresse eines Inhalts ist zufällig | Bleibt gleich, wenn Titel oder Ordner sich ändern. |
+| Zeitangaben und Zahlen im Protokoll als fertiger Text | Das Protokoll bleibt lesbar, auch wenn der Inhalt gelöscht ist. |
+
 ## 0.1.1 – 23.12.2026
 
 | Entscheidung | Grund |
@@ -22,6 +34,6 @@ Neueste oben: Entscheidung, Grund, Version.
 | Anfragen nach außen für Inhalte gesperrt | Inhalte sollen vollständig sein und keine Daten nach draußen geben. Folge: Schriften und Skripte aus dem Internet laden nicht. |
 | SQLite statt PostgreSQL (ab Etappe 2) | Kleine Installation ohne Mandanten und Benutzerkonten. Kommen getrennte Rechte dazu, ist ein Umzug nötig. |
 | Anmeldung am Proxy statt in der App | Vorgabe. Ob der Name ankommt, klärt die Prüfseite. |
-| Release zuletzt, Image vorher geprüft | Es gibt kein Release ohne geprüftes Image. Kein `latest`: Der Server nennt immer eine feste Version. |
+| Release zuletzt, Image vorher geprüft | Es gibt kein Release ohne geprüftes Image. `latest` zeigt auf dasselbe Image wie die neueste Version. Im Betrieb empfohlen bleibt die feste Version: Sie macht Updates bewusst und das Zurückgehen einfach. |
 | Keine PWA | Nur im internen Netz erreichbar, offline ohne Nutzen. |
 | `style-src-attr 'unsafe-inline'` | SvelteKit versteckt seine Ansage für Screenreader mit einem Style-Attribut. Style-Blöcke bleiben gesperrt. |

@@ -1,0 +1,106 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+/** Each entry runs once, in order. Never change one that was released, add a new one. */
+const MIGRATIONS = [
+	`
+	CREATE TABLE folder (
+		id INTEGER PRIMARY KEY,
+		parent_id INTEGER REFERENCES folder(id),
+		name TEXT NOT NULL
+	) STRICT;
+	CREATE UNIQUE INDEX folder_name ON folder (ifnull(parent_id, 0), lower(name));
+
+	CREATE TABLE item (
+		id INTEGER PRIMARY KEY,
+		key TEXT NOT NULL UNIQUE,
+		folder_id INTEGER REFERENCES folder(id),
+		title TEXT NOT NULL,
+		description TEXT NOT NULL DEFAULT '',
+		kind TEXT NOT NULL CHECK (kind IN ('handbuch', 'werkzeug', 'doku')),
+		emoji TEXT NOT NULL DEFAULT '',
+		color INTEGER NOT NULL DEFAULT 0 CHECK (color BETWEEN 0 AND 8),
+		live INTEGER NOT NULL DEFAULT 0 CHECK (live IN (0, 1)),
+		version_id INTEGER REFERENCES version(id) DEFERRABLE INITIALLY DEFERRED,
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL,
+		trashed_at TEXT
+	) STRICT;
+	CREATE INDEX item_folder ON item (folder_id);
+
+	CREATE TABLE version (
+		id INTEGER PRIMARY KEY,
+		item_id INTEGER NOT NULL REFERENCES item(id) ON DELETE CASCADE,
+		number INTEGER NOT NULL,
+		token TEXT NOT NULL UNIQUE,
+		file_name TEXT NOT NULL,
+		size INTEGER NOT NULL,
+		start TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		created_by TEXT NOT NULL,
+		UNIQUE (item_id, number)
+	) STRICT;
+
+	-- Uploaded, checked, not published yet
+	CREATE TABLE staged (
+		token TEXT PRIMARY KEY,
+		file_name TEXT NOT NULL,
+		size INTEGER NOT NULL,
+		report TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		created_by TEXT NOT NULL
+	) STRICT;
+
+	-- One row per file; on disk it is only called by its number
+	CREATE TABLE file (
+		token TEXT NOT NULL,
+		path TEXT NOT NULL,
+		number INTEGER NOT NULL,
+		type TEXT NOT NULL,
+		size INTEGER NOT NULL,
+		PRIMARY KEY (token, path)
+	) STRICT, WITHOUT ROWID;
+
+	CREATE TABLE log (
+		id INTEGER PRIMARY KEY,
+		at TEXT NOT NULL,
+		actor TEXT NOT NULL,
+		text TEXT NOT NULL
+	) STRICT;
+	CREATE INDEX log_at ON log (at);
+	`
+];
+
+export function openDatabase(dataDir: string): DatabaseSync {
+	mkdirSync(join(dataDir, 'inhalte'), { recursive: true });
+	const db = new DatabaseSync(join(dataDir, 'extremdeer.db'));
+	db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+	const { user_version: done } = db.prepare('PRAGMA user_version').get() as {
+		user_version: number;
+	};
+	if (done > MIGRATIONS.length) {
+		throw new Error(
+			'Die Datenbank stammt von einer neueren Version der App. Spiele die passende Sicherung ein.'
+		);
+	}
+	for (let i = done; i < MIGRATIONS.length; i++) {
+		transaction(db, () => {
+			db.exec(MIGRATIONS[i]);
+			db.exec(`PRAGMA user_version = ${i + 1}`);
+		});
+	}
+	return db;
+}
+
+export function transaction<T>(db: DatabaseSync, work: () => T): T {
+	db.exec('BEGIN IMMEDIATE');
+	try {
+		const result = work();
+		db.exec('COMMIT');
+		return result;
+	} catch (error) {
+		db.exec('ROLLBACK');
+		throw error;
+	}
+}

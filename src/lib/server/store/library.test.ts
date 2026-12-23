@@ -1,0 +1,228 @@
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Library, readProperties, type Properties } from './library.ts';
+import { LIMITS } from './limits.ts';
+import { makeZip } from './test-zip.ts';
+
+const ME = 'ina@example.com';
+let dir: string;
+let lib: Library;
+beforeEach(() => {
+	dir = mkdtempSync(join(tmpdir(), 'lib-'));
+	lib = new Library(dir);
+});
+afterEach(() => lib.close());
+
+const props = (title = 'Buch'): Properties => ({
+	title,
+	description: '',
+	kind: 'handbuch',
+	emoji: '',
+	color: 0
+});
+const body = (data: Buffer | string) =>
+	new Blob([new Uint8Array(Buffer.from(data as string))]).stream();
+const stage = async (data: Buffer | string = '<p>1</p>', name = 'buch.html', who = ME) =>
+	(await lib.stage(body(data), name, who)).token;
+const add = async (title = 'Buch', folder: number | null = null, live = true) =>
+	lib.publish(await stage(), '', props(title), { folder }, live, ME);
+const onDisk = () => readdirSync(join(dir, 'inhalte')).length;
+
+describe('upload', () => {
+	it('publishes a ZIP and gives back exactly what came in', async () => {
+		const zip = makeZip([
+			{ name: 'buch/index.html', data: '<h1>Hallo</h1>' },
+			{ name: 'buch/s/ä.css', data: 'a{}' }
+		]);
+		const id = lib.publish(await stage(zip, 'buch.zip'), '', props(), { folder: null }, true, ME);
+		const item = lib.item(id)!;
+		expect([item.version, item.live, item.fileName]).toEqual([1, true, 'buch.zip']);
+		expect(readFileSync(lib.original(lib.versions(id)[0].id)!.disk).equals(zip)).toBe(true);
+		const place = lib.locate(item.key)!;
+		expect(place.start).toBe('index.html');
+		expect(readFileSync(lib.file(place.token, 's/ä.css')!.disk, 'utf8')).toBe('a{}');
+		expect(lib.file(place.token, '../original')).toBeNull();
+	});
+	it('refuses unsuitable files and leaves nothing behind', async () => {
+		await expect(stage('x', 'a.exe')).rejects.toThrow('ZIP, HTML und Markdown');
+		await expect(stage('', 'a.html')).rejects.toThrow('leer');
+		await expect(stage('kein zip', 'a.zip')).rejects.toThrow('kein lesbares ZIP');
+		await expect(stage(Buffer.from([60, 0, 1]), 'a.html')).rejects.toThrow('keine Textdatei');
+		await expect(stage('x', '../a.html')).rejects.toThrow('unzulässige Zeichen');
+		expect(onDisk()).toBe(0);
+	});
+	it('stops at the size limit', async () => {
+		const chunk = new Uint8Array(1024 * 1024);
+		let sent = 0;
+		const endless = new ReadableStream<Uint8Array>({ pull: (c) => (sent++, c.enqueue(chunk)) });
+		await expect(lib.stage(endless, 'a.html', ME)).rejects.toThrow('größer als');
+		expect(sent).toBeLessThan(LIMITS.upload / chunk.length + 20);
+		expect(onDisk()).toBe(0);
+	});
+	it('belongs to the person who sent it and works once', async () => {
+		const token = await stage();
+		expect(() =>
+			lib.publish(token, '', props(), { folder: null }, true, 'tom@example.com')
+		).toThrow('abgelaufen');
+		lib.publish(token, '', props(), { folder: null }, true, ME);
+		expect(() => lib.publish(token, '', props(), { folder: null }, true, ME)).toThrow('abgelaufen');
+	});
+	it('needs a start page from the list', async () => {
+		const token = await stage(makeZip([{ name: 'a.html' }, { name: 'b.html' }]), 'x.zip');
+		expect(() => lib.publish(token, '', props(), { folder: null }, true, ME)).toThrow('Startseite');
+		expect(() => lib.publish(token, 'c.html', props(), { folder: null }, true, ME)).toThrow(
+			'Startseite'
+		);
+		const id = lib.publish(token, 'b.html', props(), { folder: null }, true, ME);
+		expect(lib.locate(lib.item(id)!.key)!.start).toBe('b.html');
+	});
+	it('keeps HTML in other encodings readable', async () => {
+		const token = await stage(Buffer.from([0x3c, 0x70, 0x3e, 0xe4]), 'alt.html');
+		expect(lib.file(token, 'alt.html')!.type).toBe('text/html');
+	});
+});
+
+describe('versions', () => {
+	it('keep the address, the newest ten stay', async () => {
+		const id = await add();
+		const { key } = lib.item(id)!;
+		for (let i = 0; i < LIMITS.versions + 1; i++)
+			lib.publish(await stage(), '', props(), { item: id }, true, ME);
+		const versions = lib.versions(id);
+		expect(versions.map((v) => v.number)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+		expect(lib.item(id)!.key).toBe(key);
+		expect(onDisk()).toBe(10);
+
+		expect(lib.restoreVersion(id, versions[4].id, ME)).toBe(8);
+		expect(lib.locate(key)!.token).toBe(versions[4].token);
+		// A new one after going back must not remove the current one by mistake
+		lib.publish(await stage(), '', props(), { item: id }, true, ME);
+		expect(lib.item(id)!.version).toBe(13);
+	});
+	it('of another item cannot be restored', async () => {
+		const a = await add('A');
+		const b = await add('B');
+		expect(() => lib.restoreVersion(a, lib.versions(b)[0].id, ME)).toThrow('gibt es nicht mehr');
+	});
+});
+
+describe('who can open what', () => {
+	it('drafts and trash are not reachable by their address', async () => {
+		const id = await add('A', null, false);
+		const { key, token } = lib.item(id)!;
+		expect(lib.locate(key)).toBeNull();
+		expect(lib.locate(token)).not.toBeNull(); // preview
+		expect(lib.file(token, 'buch.html')!.tag).toMatch(/^"[0-9a-f]{32}"$/);
+		expect(lib.file(token, 'buch.html')!.tag).not.toContain(token);
+		lib.setLive([id], true, ME);
+		expect(lib.locate(key)).not.toBeNull();
+		lib.trash([id], [], ME);
+		expect(lib.locate(key)).toBeNull();
+		expect(lib.locate(token)).toBeNull();
+		lib.restore([id], ME);
+		expect(lib.locate(key)).not.toBeNull();
+	});
+});
+
+describe('folders', () => {
+	it('do not repeat names and do not move into themselves', () => {
+		const a = lib.createFolder(null, 'Netz', ME);
+		const b = lib.createFolder(a, 'VPN', ME);
+		expect(() => lib.createFolder(null, 'netz', ME)).toThrow('schon');
+		expect(() => lib.createFolder(null, 'a/b', ME)).toThrow('darf kein');
+		expect(() => lib.move([], [a], b, ME)).toThrow('in sich selbst');
+		expect(() => lib.move([], [a], a, ME)).toThrow('in sich selbst');
+		lib.move([], [b], null, ME);
+		expect(lib.folders().find((f) => f.id === b)!.parent).toBeNull();
+	});
+	it('have a limited depth, also after moving', () => {
+		let at: number | null = null;
+		for (let i = 0; i < LIMITS.folderDepth; i++) at = lib.createFolder(at, `E${i}`, ME);
+		expect(() => lib.createFolder(at, 'zu tief', ME)).toThrow('Ebenen');
+		const other = lib.createFolder(null, 'Andere', ME);
+		expect(() => lib.move([], [lib.folders().find((f) => f.name === 'E0')!.id], other, ME)).toThrow(
+			'Ebenen'
+		);
+	});
+	it('a refused move changes nothing', async () => {
+		const a = lib.createFolder(null, 'A', ME);
+		const id = await add();
+		expect(() => lib.move([id], [a], a, ME)).toThrow();
+		expect(lib.item(id)!.folder).toBeNull();
+	});
+	it('go with everything inside into the trash, even when nested and selected twice', async () => {
+		const b = lib.createFolder(null, 'B', ME);
+		const a = lib.createFolder(b, 'A', ME);
+		const id = await add('Innen', a);
+		expect(lib.trash([], [a, b], ME)).toBe(1);
+		expect(lib.folders()).toEqual([]);
+		lib.restore([id], ME);
+		expect(lib.item(id)!.folder).toBeNull();
+	});
+});
+
+describe('end of storage', () => {
+	it('deletes for good only from the trash, with all files', async () => {
+		const id = await add();
+		expect(() => lib.purge([id], ME)).toThrow('Lade die Seite neu');
+		lib.trash([id], [], ME);
+		lib.purge([id], ME);
+		expect(lib.item(id)).toBeNull();
+		expect(onDisk()).toBe(0);
+		expect(lib.db.prepare('SELECT count(*) AS n FROM file').get()).toEqual({ n: 0 });
+	});
+	it('empties trash, uploads and log on time', async () => {
+		const id = await add();
+		lib.trash([id], [], ME);
+		await stage();
+		const later = (days: number) => new Date(Date.now() + days * 86_400_000);
+		lib.maintain(later(29));
+		expect(lib.item(id)).not.toBeNull();
+		expect(onDisk()).toBe(1);
+		lib.maintain(later(31));
+		expect(lib.item(id)).toBeNull();
+		expect(lib.log(10).total).toBeGreaterThan(0);
+		lib.maintain(later(400));
+		expect(lib.log(10).total).toBe(0);
+	});
+	it('removes forgotten folders at start, keeps the rest', async () => {
+		const id = await add();
+		mkdirSync(join(dir, 'inhalte', 'a'.repeat(32)));
+		lib.close();
+		lib = new Library(dir);
+		expect(onDisk()).toBe(1);
+		expect(existsSync(lib.original(lib.versions(id)[0].id)!.disk)).toBe(true);
+	});
+});
+
+it('writes down who did what', async () => {
+	const id = await add('Alt');
+	lib.update(id, props('Neu'), ME);
+	expect(lib.log(10).entries.map((e) => [e.actor, e.text])).toEqual([
+		[ME, '„Alt“ in „Neu“ umbenannt'],
+		[ME, '„Alt“: Fassung 1 hochgeladen, veröffentlicht']
+	]);
+});
+
+describe('readProperties', () => {
+	const form = (values: Record<string, string>) =>
+		new Map(Object.entries({ title: 'A', kind: 'doku', ...values }));
+	it.each([
+		[{ title: ' ' }, 'Titel fehlt'],
+		[{ title: 'a'.repeat(121) }, 'höchstens 120'],
+		[{ title: 'a\u202eb' }, 'unsichtbare'],
+		[{ description: 'a'.repeat(301) }, 'höchstens 300'],
+		[{ kind: 'x' }, 'Art'],
+		[{ color: '9' }, 'Farbe'],
+		[{ emoji: '🦌🦌' }, 'einzelnes Emoji'],
+		[{ emoji: '<b>' }, 'einzelnes Emoji']
+	])('refuses %j', (values, message) =>
+		expect(() => readProperties(form(values))).toThrow(message)
+	);
+	it('takes a single emoji, also a combined one', () => {
+		for (const emoji of ['', '🦌', '👩‍💻', '🇩🇪', '❤️'])
+			expect(readProperties(form({ emoji })).emoji).toBe(emoji);
+	});
+});

@@ -25,5 +25,10 @@ export default ts.config(
 	},
 	{
 		ignores: ['build/', '.svelte-kit/', 'drizzle/', 'node_modules/', 'e2e/']
+	},
+	{
+		// All links there are resolve() plus a query, which the rule does not recognise
+		files: ['src/routes/verwaltung/+page.svelte'],
+		rules: { 'svelte/no-navigation-without-resolve': 'off' }
 	}
 );

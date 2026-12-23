@@ -14,6 +14,10 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 | Jede Antwort | `server.ts` prüft den Hostnamen und setzt Schutz-Kopffelder, auch für statische Dateien und Weiterleitungen | `scripts/ci-container.sh` |
 | Anmeldename | nur bei genau einem Kopffeld, ohne unsichtbare Zeichen; ohne Namen lehnt die Verwaltung Änderungen ab | `identity.test.ts`, `start.spec.ts` |
 | Prüfseite | zeigt nur Kopffelder der eigenen Anfrage; Werte nur bei bekannten Feldern, sonst die Länge | `identity.test.ts` |
+| Hochladen | nur mit Anmeldename und von der eigenen Seite; Grenzen für Größe, Zahl und entpackte Menge; keine Verknüpfungen, keine Pfade nach außen; Prüfsumme je Datei | `zip.test.ts`, `library.test.ts`, `verwaltung.spec.ts` |
+| Ablage | Dateien liegen unter Nummern, Pfade aus dem ZIP erreichen nie das Dateisystem | `library.test.ts` |
+| Entwürfe und Papierkorb | unter der öffentlichen Kennung nicht erreichbar | `library.test.ts`, `verwaltung.spec.ts` |
+| Änderungen | Anmeldename, Herkunft und Größe werden zentral geprüft, jede Änderung steht im Protokoll | `hooks.server.ts`, `verwaltung.spec.ts` |
 | Container | nicht root, schreibgeschützt, ohne Rechte, ohne npm, Speicher- und CPU-Grenze | `scripts/ci-container.sh` |
 | Lieferkette | Pakete mindestens 7 Tage alt, Actions per Commit, Basis-Image per Digest, Trivy vor dem Veröffentlichen, veröffentlicht wird genau das geprüfte Image, SBOM, Herkunftsnachweis | `.github/workflows` |
 
@@ -26,15 +30,38 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 
 - **Inhalte mit `Cross-Origin-Resource-Policy: cross-origin`:** Seiten in der Sandbox haben keine Herkunft, ihre eigenen Dateien gelten daher als fremd.
 - **Inline-Skripte in Inhalten erlaubt:** Fertige Handbücher und Werkzeuge brauchen sie. Schutz bietet die Sandbox, nicht das Verbot.
-
-- **Browser ohne `Connection-Allowlist`:** Dort bleiben Links, Weiterleitungen und WebRTC aus Inhalten heraus möglich. Inhalte erreichen auch dann weder Portal noch Verwaltung, Cookies oder Speicher. Wer das ausschließen will, begrenzt ausgehende Verbindungen im Netz. Die Prüfseite zeigt, ob der eigene Browser sperrt.
+- **Wer die Kennung einer Vorschau hat, kann sie öffnen:** Das gilt für Entwürfe, zurückgezogene Inhalte und ältere Fassungen, nicht im Papierkorb. Die Inhalte-Adresse kennt keine Anmeldung. Die Kennungen haben 128 Bit und stehen nur in der Verwaltung.
+- **Browser ohne `Connection-Allowlist`** (Firefox und Safari, Stand Dezember 2026)**:** Dort bleiben Links, Weiterleitungen und WebRTC aus Inhalten heraus möglich. Inhalte erreichen auch dann weder Portal noch Verwaltung, Cookies oder Speicher. Wer das ausschließen will, begrenzt ausgehende Verbindungen im Netz. Die Prüfseite zeigt, ob der eigene Browser sperrt.
 - **Dialoge und Downloads in Inhalten erlaubt:** Werkzeuge drucken, fragen nach und exportieren Dateien. Inhalte stellen nur Verwaltende ein.
 - **Workflows im Pull Request:** GitHub führt die Fassung aus dem Pull Request aus. Änderungen unter `.github/` beim Merge selbst ansehen.
 - **Werkzeuge der CI:** Semgrep ist auf eine Version festgelegt, seine Unterpakete nicht. Der Job hat nur Leserechte.
 
+## Nachprüfung 0.2.0
+
+Berührt: Upload, ZIP-Leser, Auslieferung der Inhalte, Schreibzugriffe der Verwaltung, Datenbank, Container. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz, nur lokal. Behebbare Funde sind behoben und mit Tests abgesichert; ihre Beschreibung folgt nach dem Ausrollen.
+
+Ohne Fund geprüft: präparierte ZIP-Dateien (Pfadausbruch, Verknüpfungen, Bomben, falsche Größen und Prüfsummen, doppelte Namen), Reste nach abgebrochenen Uploads, Pfadtricks bei der Auslieferung, Trennung der drei Adressen, Schreibzugriffe von fremder Herkunft, Zugriff auf Uploads anderer, HTML in Titeln und Namen, SQL-Injection, gleichzeitige Änderungen.
+
+Nicht geprüft: Containerstart durch den Prüfer (läuft in der CI), Verhalten hinter dem echten Proxy, Dauerlast.
+
+- **Speicherplatz:** Höchstens 30 offene Uploads zu je 400 MB entpackt, nach 24 Stunden gelöscht. Das Volume braucht entsprechend Platz.
+- **`latest`:** wird erst nach Prüfung und Herkunftsnachweis gesetzt und zeigt auf dasselbe Image wie die Versionsnummer.
+
 ## Nachprüfung 0.1.1 (23.12.2026)
 
-Berührt: Trennung der Adressen, Kopffelder, Prüfseite, Container, Workflows. Anlass war die unabhängige Prüfung von 0.1.0. Der Prüfer hat die Korrekturen in einer zweiten Runde erneut angegriffen, auch diese Ergebnisse sind bearbeitet; die ausführliche Liste folgt, sobald 0.1.1 im Einsatz ist.
+Berührt: Trennung der Adressen, Kopffelder, Prüfseite, Container, Workflows. Anlass war die unabhängige Prüfung von 0.1.0 in zwei Runden. 0.1.1 ist im Einsatz.
+
+| # | Fund in 0.1.0 | Schwere | Stand |
+|---|---|---|---|
+| P1 | Inhalte konnten über Links, Weiterleitungen, Fenster und WebRTC Daten nach außen geben | mittel | behoben mit `Connection-Allowlist`; ohne Unterstützung im Browser bleibt ein Rest, siehe oben |
+| P2 | Fenster aus Inhalten liefen außerhalb der Sandbox | niedrig | behoben, Fenster gesperrt |
+| P3 | Prüfseite zeigte Geheimnisse mit ungewöhnlichem Feldnamen im Klartext | niedrig | behoben, Erlaubnisliste |
+| P4 | Mehrfach gesendeter Anmeldename und unsichtbare Zeichen wurden übernommen | niedrig | behoben |
+| P5 | Hostname wurde vor dem Vergleich umgeformt | niedrig | behoben, Vergleich mit dem rohen Wert |
+| P6 | Statische Dateien und Weiterleitungen ohne Schutz-Kopffelder | niedrig | behoben mit `server.ts` |
+| P7 | Die CI-Prüfung ließ sich mit Zeilenumbruch im Dateinamen täuschen | niedrig | behoben |
+| P8 | Veröffentlichtes Image war nicht zwingend das geprüfte | niedrig | behoben |
+| P9 | Filter der Prüfseite ließ sich mit langen Werten überlasten (erst durch die Korrektur entstanden, nie veröffentlicht) | mittel | behoben |
 
 ## Nachprüfung CodeQL-Action 4.39.7 (23.12.2026)
 

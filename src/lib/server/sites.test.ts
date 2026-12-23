@@ -67,6 +67,13 @@ describe('siteForRoute', () => {
 			'/(portal)': 'portal',
 			'/(portal)/neuigkeiten': 'portal',
 			'/verwaltung': 'admin',
+			'/verwaltung/hochladen': 'admin',
+			'/verwaltung/hochladen/datei': 'admin',
+			'/verwaltung/inhalt/[id]': 'admin',
+			'/verwaltung/original/[version]': 'admin',
+			'/verwaltung/protokoll': 'admin',
+			'/verwaltung/pruefung': 'admin',
+			'/(inhalte)/i/[key]/[...path]': 'content',
 			'/(inhalte)/probe': 'content',
 			'/(inhalte)/probe/probe.js': 'content'
 		});

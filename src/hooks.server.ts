@@ -1,13 +1,33 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { identityHeader, origins } from '#lib/server/config.ts';
+import { identityHeader, library, origins } from '#lib/server/config.ts';
 import { APP_HEADERS, contentHeaders } from '#lib/server/headers.ts';
 import { headerValues, readIdentity } from '#lib/server/identity.ts';
+import { LIMITS } from '#lib/server/store/limits.ts';
 import { HEALTH_ROUTE, siteForHost, siteForRoute } from '#lib/server/sites.ts';
 
 /** Stop right away when the addresses are missing or wrong. */
 export const init: ServerInit = () => {
 	origins();
+	library();
 };
+
+/** Works without a name, because it explains why the name is missing */
+const CHECK_ROUTE = '/verwaltung/pruefung';
+/** Takes files and limits their size itself (src/lib/server/store/limits.ts) */
+const UPLOAD_ROUTE = '/verwaltung/hochladen/datei';
+
+/** Why a change is refused, or null. Holds for every route of the admin address. */
+function refuseChange(request: Request, own: string, routeId: string | null, name: string | null) {
+	// Nobody changes anything without a name for the log
+	if (!name) return plain(403, 'Kein Anmeldename erkannt. Prüfe die Anmeldung am Proxy.');
+	// SvelteKit compares the origin only for forms, uploads use another type
+	if (request.headers.get('origin') !== own) return plain(403, 'Anfrage von einer fremden Seite.');
+	const length = request.headers.get('content-length');
+	if (routeId !== UPLOAD_ROUTE && !(length !== null && Number(length) <= LIMITS.form)) {
+		return plain(413, 'Die Anfrage ist zu groß.');
+	}
+	return null;
+}
 
 const plain = (status: number, text: string, headers: Record<string, string> = APP_HEADERS) =>
 	new Response(text, {
@@ -30,6 +50,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// Uploaded content: only its own routes, always with the isolating headers
 	if (site === 'content') {
 		const headers = contentHeaders(all);
+		if (!['GET', 'HEAD'].includes(event.request.method)) {
+			return plain(405, 'Hier lässt sich nichts ändern.', headers);
+		}
 		if (!routeId || siteForRoute(routeId) !== 'content')
 			return plain(404, 'Nicht gefunden.', headers);
 		const response = await resolve(event);
@@ -47,10 +70,18 @@ export const handle: Handle = async ({ event, resolve }) => {
 		const header = identityHeader();
 		const values = header ? headerValues(event.request, event.platform?.req, header) : [];
 		event.locals.identity = readIdentity(values, header);
-		// Nobody changes anything without a name for the log. Holds for every route.
-		if (!['GET', 'HEAD'].includes(event.request.method) && !event.locals.identity.name) {
-			return plain(403, 'Kein Anmeldename erkannt. Prüfe die Anmeldung am Proxy.');
+		const { name } = event.locals.identity;
+		if (!['GET', 'HEAD'].includes(event.request.method)) {
+			const refused = refuseChange(event.request, all.admin, routeId, name);
+			if (refused) return refused;
+		} else if (!name && routeId !== CHECK_ROUTE && siteForRoute(routeId ?? '') === 'admin') {
+			return new Response(null, {
+				status: 303,
+				headers: { ...APP_HEADERS, Location: CHECK_ROUTE }
+			});
 		}
+	} else if (!['GET', 'HEAD'].includes(event.request.method)) {
+		return plain(405, 'Hier lässt sich nichts ändern.');
 	}
 	// Known route, wrong address: same answer as for a page that does not exist
 	if (routeId && siteForRoute(routeId) !== site) return plain(404, 'Nicht gefunden.');

@@ -29,7 +29,7 @@ Startet er nicht, nennt `docker compose logs app` die fehlende oder falsche Adre
 
 ## 3. Anmeldung prüfen
 
-1. Verwaltungs-Adresse öffnen und anmelden. Es erscheint die Prüfseite.
+1. Verwaltungs-Adresse öffnen und anmelden. Ohne erkannten Namen erscheint die Prüfseite, sonst führt der Link unten rechts dorthin.
 2. Unter „Was der Proxy mitschickt“ das Feld mit deinem Anmeldenamen suchen und seinen **Namen** als `IDENTITY_HEADER` eintragen. Container neu starten: Oben steht jetzt „Erkannt“.
    Steht dort „Nicht eindeutig“, hängt der Proxy das Feld an, statt es zu ersetzen. Das muss am Proxy geändert werden.
 3. Steht dein Name in keinem Feld, reicht der Proxy ihn nicht weiter. Dann bekommt die Verwaltung in Etappe 2 eine eigene Anmeldung beim Identitätsanbieter.
@@ -38,14 +38,31 @@ Startet er nicht, nennt `docker compose logs app` die fehlende oder falsche Adre
 Gegenprobe: Ein selbst mitgeschicktes Feld darf nicht durchkommen. Mit angemeldetem Browser in den Entwicklerwerkzeugen auf der Prüfseite:
 
 ```js
-(await (await fetch('/verwaltung', { headers: { 'X-Example-User': 'falsch' } })).text()).includes('falsch')
+(await (await fetch('/verwaltung/pruefung', { headers: { 'X-Example-User': 'falsch' } })).text()).includes('falsch')
 ```
 
 `X-Example-User` durch dein Kopffeld ersetzen. Das Ergebnis muss `false` sein.
 
+## Daten und Sicherung
+
+Alles liegt im Volume `daten`: die Datenbank `extremdeer.db` und die Dateien unter `inhalte/`. Beides gehört zusammen und wird **zusammen** gesichert. Bis Etappe 5 eine eigene Sicherung bringt, so:
+
+```bash
+docker compose stop app
+docker run --rm -v extremdeer_daten:/data:ro -v "$PWD":/ziel alpine tar czf /ziel/extremdeer-daten.tar.gz -C /data .
+docker compose start app
+```
+
+Der Name des Volumes hängt vom Projektnamen ab (`docker volume ls`). Wer statt des Volumes einen Ordner einhängt, muss ihn dem Benutzer 1000 geben.
+
 ## Updates
 
+Vor einem Update sichern. Eine ältere Version startet nicht mit einer neueren Datenbank.
+
+
 `EXTREMDEER_VERSION` auf die neue Version setzen und `docker compose up -d` (oder Git-Sync). Unten rechts auf der Seite steht, welche Version läuft. Zurück geht es genauso.
+
+Statt einer Nummer geht auch `EXTREMDEER_VERSION=latest`, dann mit `docker compose pull && docker compose up -d`. Empfohlen ist die feste Nummer: Mit `latest` kann ein Update unbemerkt vor der Sicherung kommen.
 
 Herkunft eines Images prüfen:
 
@@ -59,4 +76,5 @@ gh attestation verify oci://ghcr.io/extrempro/extremdeer:<Version> --owner extre
 |---|---|
 | „Diese Adresse gehört nicht zu dieser Anwendung.“ (421) | Proxy gibt den Hostnamen nicht weiter, oder die Adresse in `.env` stimmt nicht |
 | Beispielseite bleibt leer | Inhalte-Adresse nicht erreichbar, oder davor hängt eine Anmeldung |
-| Container startet immer wieder neu | Adresse fehlt oder ist doppelt, siehe Logs |
+| Hochladen bricht ab | Der Proxy begrenzt die Größe oder Dauer einer Anfrage. Er muss 100 MB durchlassen |
+| Container startet immer wieder neu | Adresse fehlt oder ist doppelt, oder das Volume ist nicht beschreibbar, siehe Logs |

@@ -3,6 +3,15 @@ export type Release = { version: string; date: string; items: string[] };
 /** What people notice in the app, newest first. Technical changes only go into CHANGELOG.md. */
 export const RELEASES: Release[] = [
 	{
+		version: '0.2.0',
+		date: '2026-12-23',
+		items: [
+			'Die Verwaltung ist da: Inhalte hochladen, in Ordner legen, ersetzen und zurückholen.',
+			'Vor dem Veröffentlichen zeigt eine Prüfung, was in der Datei nicht stimmt.',
+			'Gelöschtes bleibt 30 Tage im Papierkorb.'
+		]
+	},
+	{
 		version: '0.1.1',
 		date: '2026-12-23',
 		items: ['Inhalte laufen strenger abgeschottet. Links auf fremde Internetseiten sind gesperrt.']
