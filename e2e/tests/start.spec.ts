@@ -37,7 +37,7 @@ test('Verwaltung erkennt den Namen vom Proxy und zeigt keine Geheimnisse', async
 	);
 	await page.goto(admin);
 	await expect(page).toHaveURL(`${admin}/verwaltung`);
-	await page.getByRole('link', { name: 'Prüfseite' }).click();
+	await page.getByRole('link', { name: 'Prüfseite', exact: true }).click();
 	await expect(page.getByTestId('identity')).toHaveText('ina@example.com');
 	expect(await page.content()).not.toContain('geheim-123');
 	// Im Test läuft keine Sicherung: Die Seite muss es sagen
