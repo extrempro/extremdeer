@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { gzipSync } from 'node:zlib';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Library } from '../store/library.ts';
 import {
 	backup,
@@ -32,6 +32,9 @@ import {
 import { blocked, lock, RUNNING, SWAP } from './guard.ts';
 import { decrypt, encrypt } from './crypt.ts';
 import { tarEnd, tarHeader, tarPadding } from './tar.ts';
+
+// Making a key from the password is slow on purpose
+vi.setConfig({ testTimeout: 60_000 });
 
 const PASSWORD = 'ein langes Testpasswort';
 const ME = 'ina@example.com';

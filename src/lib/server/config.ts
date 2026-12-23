@@ -5,6 +5,7 @@ import { readStatus, stateOf, type State } from './backup/backup.ts';
 import { blocked, RUNNING, TOUCH_MS } from './backup/guard.ts';
 import { readOrigins, type Origins } from './sites.ts';
 import { Library } from './store/library.ts';
+import { SearchPool } from './store/search-pool.ts';
 
 let cached: Origins | undefined;
 let store: Library | undefined;
@@ -32,6 +33,10 @@ function showRunning(dir: string): void {
 	setInterval(touch, TOUCH_MS).unref();
 	process.once('exit', () => rmSync(file, { force: true }));
 }
+
+let pool: SearchPool | undefined;
+export const searchPool = (): SearchPool =>
+	(pool ??= new SearchPool(join(process.env.DATA_DIR || 'data', 'extremdeer.db')));
 
 export const backupState = (): State => stateOf(readStatus(process.env.DATA_DIR || 'data'));
 

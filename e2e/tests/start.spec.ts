@@ -42,7 +42,7 @@ test('Verwaltung erkennt den Namen vom Proxy und zeigt keine Geheimnisse', async
 	expect(await page.content()).not.toContain('geheim-123');
 	// Im Test läuft keine Sicherung: Die Seite muss es sagen
 	await expect(page.getByRole('heading', { name: '3. Sicherung' })).toBeVisible();
-	await expect(page.getByText('Es gibt noch keine Sicherung.')).toBeVisible();
+	await expect(page.getByText('Es gibt noch keine Sicherung')).toBeVisible();
 	await expect(page.getByText(`v${version}`)).toBeVisible();
 	await check(page);
 });

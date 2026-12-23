@@ -61,6 +61,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 
 - **Umgesetzt in 0.3.0** Liste im Terminal-Stil mit Titel, Beschreibung, Art, Datum, Titelfarbe und optionalem Emoji; keine Kategorien
 - **Umgesetzt in 0.4.0** Suche über Titel, Beschreibung und Text der Kapitel, beim Tippen. Alle Wörter müssen vorkommen, Wortteile zählen, „ü“ gleich „ue“, Wortfolge in Anführungszeichen, ein Tippfehler wird verziehen und genannt. Der Treffer führt zur Überschrift. Text, den erst ein Skript erzeugt, findet sie nicht
+- **Umgesetzt in 0.5.0** Eine teure Suche hält andere nicht auf; bei Überlastung bittet die Seite um Geduld
 - **Umgesetzt in 0.4.0** Filter (eingeklappt): Art, Alter, Reihenfolge, nur in Titeln
 - **Umgesetzt in 0.4.0** Pfeiltasten gehen durch die Titel, Enter öffnet
 - **Umgesetzt in 0.3.0** Lesen im Portal (`/lesen/<Kennung>`) oder als eigene Seite; Werkzeuge öffnen als eigene Seite in einem neuen Tab. Link kopieren, Original herunterladen
@@ -97,7 +98,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Muss** Täglich, verschlüsselt, ohne die App anzuhalten; jede Sicherung wird vollständig zurückgelesen
 - **Muss** 7 Tage und 4 Wochen davor aufheben
 - **Muss** Wiederherstellen nur bei angehaltener App, erst prüfen, dann austauschen, nichts löschen
-- **Muss** Warnung in der Verwaltung und auf der Prüfseite, wenn sie fehlt, scheitert oder älter als zwei Tage ist
+- **Muss** Warnung in der Verwaltung und auf der Prüfseite, wenn sie fehlt, scheitert oder älter als 26 Stunden ist
 - Nicht enthalten: Uploads, die weder veröffentlicht noch als Entwurf gespeichert sind
 
 ### 5.4 Zurückgestellt

@@ -1,6 +1,7 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { identityHeader, library, origins, storageProblem } from '#lib/server/config.ts';
 import { APP_HEADERS, contentHeaders } from '#lib/server/headers.ts';
+import { noteRefusal } from '#lib/server/refusals.ts';
 import { headerValues, readIdentity } from '#lib/server/identity.ts';
 import { LIMITS } from '#lib/server/store/limits.ts';
 import { DEFAULT_SCHEME, SCHEME_KEY, SCHEMES, toScheme } from '#lib/schemes.ts';
@@ -27,7 +28,10 @@ const UPLOAD_ROUTE = '/verwaltung/hochladen/datei';
 /** Why a change is refused, or null. Holds for every route of the admin address. */
 function refuseChange(request: Request, own: string, routeId: string | null, name: string | null) {
 	// Nobody changes anything without a name for the log
-	if (!name) return plain(403, 'Kein Anmeldename erkannt. Prüfe die Anmeldung am Proxy.');
+	if (!name) {
+		noteRefusal('kein Anmeldename', routeId);
+		return plain(403, 'Kein Anmeldename erkannt. Prüfe die Anmeldung am Proxy.');
+	}
 	// SvelteKit compares the origin only for forms, uploads use another type
 	if (request.headers.get('origin') !== own) return plain(403, 'Anfrage von einer fremden Seite.');
 	const length = request.headers.get('content-length');
@@ -93,7 +97,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return plain(405, 'Hier lässt sich nichts ändern.');
 	}
 	// Known route, wrong address: same answer as for a page that does not exist
-	if (routeId && siteForRoute(routeId) !== site) return plain(404, 'Nicht gefunden.');
+	if (routeId && siteForRoute(routeId) !== site) {
+		noteRefusal('Seite einer anderen Adresse', routeId);
+		return plain(404, 'Nicht gefunden.');
+	}
 
 	// Known to the server, so the page starts in the right colours
 	const scheme = toScheme(event.cookies.get(SCHEME_KEY));

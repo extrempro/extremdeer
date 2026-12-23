@@ -11,6 +11,9 @@ Neueste oben: Entscheidung, Grund, Version.
 | Jede Sicherung wird sofort vollständig zurückgelesen | Eine Sicherung, die niemand geprüft hat, ist keine. Strenger als ein wöchentlicher Test. |
 | Volle Sicherung statt nur der Änderungen | Einfach und unabhängig voneinander. Braucht mehr Platz: grob die Größe der hochgeladenen Dateien mal elf. |
 | Ohne Passwort läuft der Dienst leer, statt den Start zu verhindern | Ein Update darf das Portal nicht stilllegen. Die Verwaltung warnt sichtbar. |
+| Suche in einem eigenen Thread | Eine teure Suche hielt sonst alle auf. Höchstens fünf Sekunden je Suche und 20 in der Warteschlange, danach bittet die Seite um Geduld. |
+| Sperrdateien statt Absprache zwischen den Containern | App und Sicherung teilen nur das Volume. Dateien zählen nur, solange sie laufend erneuert werden, nach einem Absturz blockiert also nichts. |
+| Abgelehnte Zugriffe ohne Namen im Log | Reicht, um Angriffe und falsche Einrichtung zu erkennen, ohne Personendaten im Container-Log. |
 | Wiederherstellen löscht nie | Der Stand von vorher bleibt im Volume, bis ihn jemand entfernt. |
 
 ## 0.4.0 – 23.12.2026

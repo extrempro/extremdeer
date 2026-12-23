@@ -55,6 +55,10 @@ Der Dienst `sicherung` sichert jede Nacht Datenbank und Dateien, ohne die App an
 
 Platz: grob die Größe aller hochgeladenen Dateien mal elf.
 
+Je Tag bleibt nur die neueste Sicherung: Eine von Hand ersetzt die der Nacht. Scheitert eine, versucht es der Dienst nach 15 Minuten wieder.
+
+Wer das Passwort nicht in der `.env` haben will, legt es als Docker-Secret ab und setzt beim Dienst `sicherung` die Variable `BACKUP_PASSWORT_DATEI` auf den Pfad, zum Beispiel `/run/secrets/backup`.
+
 | Befehl | Zweck |
 |---|---|
 | `docker compose exec sicherung node backup.ts jetzt` | sofort sichern, zum Beispiel vor einem Update |
@@ -71,6 +75,7 @@ docker compose start app
 ```
 
 - Erst wird alles entpackt und geprüft, dann ausgetauscht. Stimmt etwas nicht, bleibt alles, wie es war.
+- Bricht der Austausch mittendrin ab (Stromausfall), startet die App nicht und sagt es im Log. Dann denselben Befehl noch einmal ausführen, es geht nichts verloren.
 - Der Stand von vorher liegt danach im Volume `daten` unter `vorher-…`. Wenn alles stimmt: `docker compose exec app rm -r /data/vorher-…`. Er enthält auch Inhalte, die inzwischen gelöscht sind.
 - Dafür muss im Volume vorübergehend Platz für beide Stände sein.
 - Auf einem neuen Server: Container einmal starten, Sicherungen in den Ordner legen, dann wie oben.
@@ -99,5 +104,8 @@ gh attestation verify oci://ghcr.io/extrempro/extremdeer:<Version> --owner extre
 | Hochladen bricht ab | Der Proxy begrenzt die Größe oder Dauer einer Anfrage. Er muss 100 MB durchlassen |
 | „Es gibt noch keine Sicherung“ | `BACKUP_PASSWORT` fehlt, oder der Dienst `sicherung` läuft nicht: `docker compose logs sicherung` |
 | „Der Ordner für die Sicherung ist nicht beschreibbar“ | Benutzer 1000 darf in `BACKUP_ORDNER` nicht schreiben, oder der Ordner ist nicht eingehängt |
+| „Eine Wiederherstellung wurde mittendrin abgebrochen“ | `zurueck` noch einmal ausführen, siehe Wiederherstellen |
+| „Die Datenbank fehlt, aber es gibt hochgeladene Dateien“ | Sicherung einspielen. Die App beginnt absichtlich nicht leer |
+| „Gerade suchen sehr viele“ | Die Suche ist überlastet, kurz warten |
 | Container startet immer wieder neu | Adresse fehlt oder ist doppelt, siehe Logs |
 | „Die Datenablage … ist nicht beschreibbar“ im Log | Das Volume `daten:/data` fehlt in der `docker-compose.yml`, ist schreibgeschützt eingebunden oder gehört nicht dem Benutzer 1000 |

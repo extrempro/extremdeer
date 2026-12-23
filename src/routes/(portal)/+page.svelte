@@ -44,7 +44,7 @@
 
 	// The form also works without JavaScript; this only saves pressing Enter
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	function run(wait = 0) {
+	function run(wait = 0, again = false) {
 		clearTimeout(timer);
 		timer = setTimeout(() => {
 			const chosen = [...new FormData(form)].filter(
@@ -52,7 +52,7 @@
 			) as [string, string][];
 			const query = new URLSearchParams(chosen).toString();
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- built from resolve()
-			goto(query ? `${home}?${query}` : home, { replace: true, reset: false });
+			goto(query ? `${home}?${query}` : home, { replace: true, reset: false, refreshAll: again });
 		}, wait);
 	}
 	function clear() {
@@ -238,6 +238,9 @@
 			</button>
 		</p>
 	{/if}
+{:else if data.busy}
+	<p>Gerade suchen sehr viele. Versuche es gleich noch einmal.</p>
+	<p><button class="btn" onclick={() => run(0, true)}>Noch einmal suchen</button></p>
 {:else if data.total}
 	<p>Nichts passt. Prüfe die Schreibweise, nimm weniger Wörter oder hebe Filter auf.</p>
 	<p><a class="btn" href={home}>Wieder alles zeigen</a></p>
@@ -247,7 +250,7 @@
 		Verwaltung veröffentlicht sind.
 	</p>
 {/if}
-{#if data.total}
+{#if data.total && !data.busy}
 	<p class="muted" role="status">
 		{data.items.length}
 		{data.items.length === 1 ? 'Inhalt' : 'Inhalte'}{data.searching ? ' gefunden' : ''}

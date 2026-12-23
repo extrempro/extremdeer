@@ -14,6 +14,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ### Geändert
 
+- Die Suche läuft in einem eigenen Thread mit Zeitlimit und bremst andere nie
+- Abgelehnte Zugriffe stehen im Log des Containers, ohne Namen und Adressen
+- Fehlt die Datenbank, obwohl es Dateien gibt, startet die App nicht, statt leer zu beginnen
 - `docker-compose.yml` hat den Dienst `sicherung` und ein weiteres Volume. Ohne `BACKUP_PASSWORT` in der `.env` wird **nicht** gesichert
 
 ## [0.4.0] – 2026-12-23
