@@ -1,10 +1,11 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
+	cpSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
-	readdirSync,
 	readFileSync,
+	readdirSync,
 	rmSync,
 	statSync,
 	utimesSync,
@@ -19,15 +20,16 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Library } from '../store/library.ts';
 import {
 	backup,
+	check,
 	list,
 	outdated,
 	readStatus,
 	restore,
 	run,
-	RUNNING,
 	stateOf,
 	verify
 } from './backup.ts';
+import { blocked, lock, RUNNING, SWAP } from './guard.ts';
 import { decrypt, encrypt } from './crypt.ts';
 import { tarEnd, tarHeader, tarPadding } from './tar.ts';
 
@@ -219,10 +221,157 @@ it('says what is wrong, not only that something is', () => {
 	const status = { at: last.at, ok: true, message: 'Gesichert', last };
 	expect(stateOf(null, now).level).toBe('fehlt');
 	expect(stateOf(status, now)).toMatchObject({ level: 'gut', text: 'Gesichert.' });
-	expect(stateOf(status, now + 3 * 86_400_000).text).toContain('mehr als zwei Tagen');
+	expect(stateOf(status, now + 3 * 86_400_000).text).toContain('älter als ein Tag');
 	expect(stateOf({ ...status, ok: false, message: 'Kein Platz' }, now)).toMatchObject({
 		level: 'fehler',
 		text: 'Die letzte Sicherung ist fehlgeschlagen: Kein Platz.',
 		last
+	});
+});
+
+describe('when something goes wrong in the middle', () => {
+	const COMMAND = join(process.cwd(), 'backup.ts');
+	/** Runs the real command and kills it hard before the n-th move */
+	const killed = (at: number, file: string) => {
+		const patch = join(root, 'patch.mjs');
+		writeFileSync(
+			patch,
+			`import fs from 'node:fs'; import { syncBuiltinESMExports } from 'node:module';
+			const move = fs.renameSync; let n = 0;
+			fs.renameSync = (...a) => { if (++n === ${at}) process.kill(process.pid, 'SIGKILL'); return move(...a); };
+			syncBuiltinESMExports();`
+		);
+		return spawnSync(process.execPath, ['--import', patch, COMMAND, 'zurueck', file], {
+			env: { ...process.env, DATA_DIR: data, BACKUP_DIR: target, BACKUP_PASSWORT: PASSWORD },
+			encoding: 'utf8'
+		});
+	};
+
+	it('loses nothing when restoring is killed at any step', async () => {
+		await add('Alt', 'alt');
+		const { name } = await backup(data, target, PASSWORD);
+		await add('Neu', 'neu');
+		// As after a crash of the app: part of the data is still in the -wal file
+		const crashed = join(root, 'absturz');
+		cpSync(data, crashed, { recursive: true });
+		expect(existsSync(join(crashed, 'extremdeer.db-wal'))).toBe(true);
+		lib.close();
+		let kills = 0;
+		for (let at = 1; at < 12; at++) {
+			rmSync(data, { recursive: true });
+			cpSync(crashed, data, { recursive: true });
+			const result = killed(at, name);
+			if (result.signal !== 'SIGKILL') {
+				expect(result.status, result.stderr).toBe(0);
+				break;
+			}
+			kills++;
+			expect(existsSync(join(data, SWAP))).toBe(true);
+			expect(blocked(data)).toContain('noch einmal');
+			expect((await run(data, target, PASSWORD)).ok).toBe(false);
+			// The lock of the killed one gets old
+			const past = Date.now() / 1000 - 300;
+			utimesSync(join(data, 'sicherung.sperre'), past, past);
+
+			const { old } = await restore(data, join(target, name), PASSWORD);
+			expect(blocked(data)).toBeNull();
+			const now = new Library(data);
+			expect(
+				now.live().map((i) => i.title),
+				`Abbruch ${at}`
+			).toEqual(['Alt']);
+			expect(textOf(now, 'Alt')).toBe('alt');
+			now.close();
+			const before = new Library(join(data, old!));
+			expect(
+				before
+					.live()
+					.map((i) => i.title)
+					.sort(),
+				`Abbruch ${at}`
+			).toEqual(['Alt', 'Neu']);
+			expect(textOf(before, 'Neu')).toBe('neu');
+			before.close();
+			expect(readdirSync(data).filter((n) => /^vorher|tmp$|^austausch|sperre$/.test(n))).toEqual([
+				old
+			]);
+		}
+		expect(kills).toBeGreaterThanOrEqual(5);
+		lib = new Library(join(root, 'leer'));
+	}, 60_000);
+
+	it('does not start empty next to files without a database', async () => {
+		await add('A', 'eins');
+		lib.close();
+		rmSync(join(data, 'extremdeer.db'));
+		expect(() => new Library(data)).toThrow('Die Datenbank fehlt');
+		expect(readdirSync(join(data, 'inhalte'))).toHaveLength(1);
+		lib = new Library(join(root, 'leer'));
+	});
+
+	it('notices an app that starts while it unpacks', async () => {
+		await add('A', 'eins');
+		const { name } = await backup(data, target, PASSWORD);
+		const running = restore(data, join(target, name), PASSWORD);
+		expect(blocked(data)).toContain('läuft');
+		writeFileSync(join(data, RUNNING), '');
+		await expect(running).rejects.toThrow('läuft noch');
+		expect(existsSync(join(data, SWAP))).toBe(false);
+		expect(lib.live()).toHaveLength(1);
+	});
+
+	it('lets only one work at a time', async () => {
+		await add('A', 'eins');
+		const [one, two] = await Promise.all([
+			run(data, target, PASSWORD),
+			run(data, target, PASSWORD)
+		]);
+		expect([one.ok, two.ok].sort()).toEqual([false, true]);
+		expect(list(target)).toHaveLength(1);
+		const release = lock(data, 'sichern');
+		await expect(check(data, join(target, list(target)[0]), PASSWORD)).rejects.toThrow(
+			'läuft schon'
+		);
+		release();
+		expect(await check(data, join(target, list(target)[0]), PASSWORD)).toEqual({ files: 2 });
+	});
+
+	it('survives deleting for good while it reads', async () => {
+		const ids = await Promise.all(['A', 'B', 'C'].map((t) => add(t, t.repeat(200_000))));
+		const running = backup(data, target, PASSWORD);
+		await new Promise((done) => setImmediate(done));
+		lib.trash(ids, [], ME);
+		lib.purge(ids, ME);
+		expect(await running).toMatchObject({ files: 6 });
+	});
+
+	it('takes back "fine" when the result cannot be saved', async () => {
+		await add('A', 'eins');
+		expect((await run(data, target, PASSWORD)).ok).toBe(true);
+		mkdirSync(join(data, 'sicherung.json.neu'));
+		const status = await run(data, target, PASSWORD).catch(() => null);
+		expect(status).not.toBeNull();
+		expect(stateOf(readStatus(data)).level).not.toBe('gut');
+	});
+
+	it('says in the log of the app that a backup was restored', async () => {
+		await add('A', 'eins');
+		const { name } = await backup(data, target, PASSWORD);
+		lib.close();
+		await restore(data, join(target, name), PASSWORD);
+		lib = new Library(data);
+		expect(lib.log(1).entries[0]).toMatchObject({
+			actor: 'Automatisch',
+			text: `Sicherung ${name} eingespielt`
+		});
+	});
+
+	it('never shows system messages with file names', async () => {
+		await add('A', 'eins');
+		const [token] = readdirSync(join(data, 'inhalte'));
+		rmSync(join(data, 'inhalte', token, '0'));
+		const { message } = await run(data, target, PASSWORD);
+		expect(message).not.toContain(token);
+		expect(message).toContain('Eine Datei fehlt');
 	});
 });

@@ -1,7 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { list, readStatus, restore, run, verify } from './src/lib/server/backup/backup.ts';
+import {
+	check,
+	explain,
+	list,
+	MAX_AGE,
+	readStatus,
+	restore,
+	run
+} from './src/lib/server/backup/backup.ts';
 import { MIN_PASSWORD } from './src/lib/server/backup/crypt.ts';
 
 /**
@@ -37,21 +45,13 @@ function chosen(): string {
 	if (!existsSync(path)) fail(`${name} gibt es nicht. Vorhanden:\n${list(backupDir).join('\n')}`);
 	return path;
 }
-/** Minutes until the next hh:mm, German time */
-function minutesUntil(time: string): number {
-	const [, hour, minute] =
-		/^([01]\d|2[0-3]):([0-5]\d)$/.exec(time) ?? fail('BACKUP_UHRZEIT braucht die Form 03:15.');
-	const now = new Intl.DateTimeFormat('de-DE', {
+/** German date and time as "2026-12-23 03:15", so that texts compare like times */
+const german = (at: Date): string =>
+	new Intl.DateTimeFormat('sv-SE', {
 		timeZone: 'Europe/Berlin',
-		hour: '2-digit',
-		minute: '2-digit',
-		hourCycle: 'h23'
-	})
-		.format(new Date())
-		.split(':')
-		.map(Number);
-	return (Number(hour) * 60 + Number(minute) - now[0] * 60 - now[1] + 24 * 60) % (24 * 60);
-}
+		dateStyle: 'short',
+		timeStyle: 'short'
+	}).format(at);
 async function once(): Promise<boolean> {
 	const { ok, message, last } = await run(dataDir, backupDir, password());
 	const text = `${new Date().toISOString()} ${ok ? 'Sicherung' : 'SICHERUNG FEHLGESCHLAGEN'}: ${message}`;
@@ -63,9 +63,7 @@ async function once(): Promise<boolean> {
 /** The last backup worked and is at most 26 hours old */
 function healthy(): boolean {
 	const status = readStatus(dataDir);
-	return (
-		!!status?.ok && !!status.last && Date.now() - Date.parse(status.last.at) < 26 * 60 * 60 * 1000
-	);
+	return !!status?.ok && !!status.last && Date.now() - Date.parse(status.last.at) < MAX_AGE;
 }
 
 /** Runs until the container stops */
@@ -77,18 +75,25 @@ async function service(): Promise<never> {
 	}
 	password();
 	const time = process.env.BACKUP_UHRZEIT || '03:15';
-	minutesUntil(time);
+	if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) fail('BACKUP_UHRZEIT braucht die Form 03:15.');
 	console.log(`Sicherung täglich um ${time} Uhr`);
 	// The app creates the database at its first start
 	while (!existsSync(join(dataDir, 'extremdeer.db'))) await sleep(2000);
-	// Nothing yet, or more than a day ago: do not wait for the night
-	const last = readStatus(dataDir)?.last?.at;
-	if (!last || Date.now() - Date.parse(last) > 25 * 60 * 60 * 1000) await once();
+	let failures = 0;
+	let retry = 0;
 	for (;;) {
-		// Short naps, so that changing clocks do not matter
-		if (minutesUntil(time) === 0) {
-			await once();
-			await sleep(61_000);
+		// Due when today's time has passed and nothing was done since; also after the server was off
+		const today = `${german(new Date()).slice(0, 10)} ${time}`;
+		const last = readStatus(dataDir)?.at;
+		const due = !last || (german(new Date()) >= today && german(new Date(last)) < today);
+		if (retry ? Date.now() >= retry : due) {
+			const ok = await once().catch((error) => {
+				console.error(error);
+				return false;
+			});
+			failures = ok ? 0 : failures + 1;
+			// Soon again at first, then every hour
+			retry = ok ? 0 : Date.now() + (failures < 4 ? 15 : 60) * 60 * 1000;
 		}
 		await sleep(20_000);
 	}
@@ -109,16 +114,14 @@ switch (command) {
 		break;
 	case 'pruefen': {
 		const path = chosen();
-		const { files } = await verify(path, password(), dataDir).catch((e: Error) => fail(e.message));
+		const { files } = await check(dataDir, path, password()).catch((e) => fail(explain(e)));
 		console.log(`${basename(path)} ist vollständig: ${files} Dateien und die Datenbank.`);
 		break;
 	}
 	case 'zurueck': {
 		if (!file) fail(`Welche? node backup.ts zurueck <Datei>\n${list(backupDir).join('\n')}`);
 		const path = chosen();
-		const { files, old } = await restore(dataDir, path, password()).catch((e: Error) =>
-			fail(e.message)
-		);
+		const { files, old } = await restore(dataDir, path, password()).catch((e) => fail(explain(e)));
 		console.log(`${basename(path)} ist eingespielt: ${files} Dateien und die Datenbank.`);
 		if (old)
 			console.log(

@@ -1,3 +1,4 @@
+import { BackupError } from './problem.ts';
 import { Transform, type TransformCallback } from 'node:stream';
 
 /**
@@ -7,7 +8,7 @@ import { Transform, type TransformCallback } from 'node:stream';
 const BLOCK = 512;
 
 export function tarHeader(name: string, size: number): Buffer {
-	if (Buffer.byteLength(name) > 100) throw new Error(`Name zu lang: ${name}`);
+	if (Buffer.byteLength(name) > 100) throw new BackupError(`Name zu lang: ${name}`);
 	const head = Buffer.alloc(BLOCK);
 	const put = (text: string, at: number) => head.write(text, at, 'utf8');
 	put(name, 0);
@@ -64,11 +65,11 @@ export function untar(sink: Sink): Transform {
 				ended = true;
 				continue;
 			}
-			if (ended) throw new Error('Daten nach dem Ende');
+			if (ended) throw new BackupError('Daten nach dem Ende');
 			const name = head.toString('utf8', 0, 100).replace(/\0.*$/s, '');
 			const size = parseInt(head.toString('latin1', 124, 135), 8);
 			if (!Number.isSafeInteger(size) || size < 0 || !tarHeader(name, size).equals(head))
-				throw new Error('Unerwarteter Eintrag');
+				throw new BackupError('Unerwarteter Eintrag');
 			sink.open(name, size);
 			left = size;
 			padding = (BLOCK - (size % BLOCK)) % BLOCK;
@@ -81,7 +82,9 @@ export function untar(sink: Sink): Transform {
 			step().then(() => done(), done);
 		},
 		flush(done) {
-			done(ended && !left && !rest.length ? null : new Error('Die Sicherung ist unvollständig'));
+			done(
+				ended && !left && !rest.length ? null : new BackupError('Die Sicherung ist unvollständig')
+			);
 		}
 	});
 }

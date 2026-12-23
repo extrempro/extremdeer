@@ -6,6 +6,7 @@ import {
 	timingSafeEqual
 } from 'node:crypto';
 import type { DecipherGCM } from 'node:crypto';
+import { BackupError } from './problem.ts';
 import { Transform } from 'node:stream';
 
 /**
@@ -24,7 +25,7 @@ export const MIN_PASSWORD = 16;
 
 /** One half is the key, the other only shows whether the password is right */
 function keyOf(password: string, salt: Buffer): { key: Buffer; check: Buffer } {
-	const cost = { N: 2 ** 16, r: 8, p: 1, maxmem: 128 * 1024 * 1024 };
+	const cost = { N: 2 ** 17, r: 8, p: 1, maxmem: 192 * 1024 * 1024 };
 	const all = scryptSync(password.normalize('NFC'), salt, 32 + CHECK, cost);
 	return { key: all.subarray(0, 32), check: all.subarray(32) };
 }
@@ -62,12 +63,12 @@ export function decrypt(password: string): Transform {
 				if (!decipher) {
 					if (rest.length < HEAD) return done();
 					if (!rest.subarray(0, MAGIC.length).equals(MAGIC))
-						return done(new Error('Das ist keine Sicherung von extremdeer'));
+						return done(new BackupError('Das ist keine Sicherung von extremdeer'));
 					const salt = rest.subarray(MAGIC.length, MAGIC.length + SALT);
 					const nonce = rest.subarray(MAGIC.length + SALT, HEAD - CHECK);
 					const { key, check } = keyOf(password, salt);
 					if (!timingSafeEqual(check, rest.subarray(HEAD - CHECK, HEAD)))
-						return done(new Error('Falsches Passwort'));
+						return done(new BackupError('Falsches Passwort'));
 					decipher = createDecipheriv('aes-256-gcm', key, nonce, {
 						authTagLength: TAG
 					});
@@ -83,11 +84,11 @@ export function decrypt(password: string): Transform {
 		},
 		flush(done) {
 			try {
-				if (!decipher || rest.length !== TAG) throw new Error();
+				if (!decipher || rest.length !== TAG) throw new BackupError('');
 				decipher.setAuthTag(rest);
 				done(null, decipher.final());
 			} catch {
-				done(new Error('Die Sicherung ist beschädigt'));
+				done(new BackupError('Die Sicherung ist beschädigt'));
 			}
 		}
 	});
