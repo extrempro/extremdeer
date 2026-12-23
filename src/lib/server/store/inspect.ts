@@ -1,5 +1,7 @@
 import { MAX_MARKDOWN, renderMarkdown } from '../markdown.ts';
 import { linksIn, type Link } from './links.ts';
+import { MAX_SECTIONS, MAX_TEXT, sectionsIn, type Section } from './sections.ts';
+import { decodeText } from './text.ts';
 import { extension } from './types.ts';
 
 export type Kind = 'handbuch' | 'werkzeug' | 'doku';
@@ -44,6 +46,10 @@ type Found = {
 	scripts: boolean;
 	text: number;
 };
+
+/** What the portal needs out of the content */
+export type Extract = { links: Map<string, Link>; sections: Section[] };
+export const newExtract = (): Extract => ({ links: new Map(), sections: [] });
 
 /** Host of an address outside the content, null for everything else */
 function hostOf(address: string): string | null {
@@ -129,12 +135,12 @@ function scanPage(path: string, text: string, paths: Set<string>, found: Found):
 
 /**
  * Looks at an unpacked upload and says what the person should know before publishing.
- * Collects the links out of it on the way.
+ * Collects links and text for the portal on the way.
  */
 export async function inspect(
 	files: Source[],
 	outer: string | null,
-	links = new Map<string, Link>()
+	extract: Extract = newExtract()
 ): Promise<Report> {
 	const checks: Check[] = [];
 	const paths = new Set(files.map((f) => f.path));
@@ -194,6 +200,7 @@ export async function inspect(
 		text: 0
 	};
 	let scanned = 0;
+	const room = { text: MAX_TEXT };
 	let converted = 0;
 	let skipped = 0;
 	const large: string[] = [];
@@ -213,7 +220,7 @@ export async function inspect(
 			continue;
 		}
 		scanned += file.size;
-		let text = (await file.read()).toString('utf8');
+		let text = decodeText(await file.read());
 		if (type === 'md') {
 			if (file.size <= MAX_MARKDOWN) text = renderMarkdown(text);
 			else large.push(file.path);
@@ -224,7 +231,8 @@ export async function inspect(
 			scanScript(text, found);
 		} else {
 			scanPage(file.path, text, paths, found);
-			linksIn(text, links);
+			linksIn(text, extract.links);
+			sectionsIn(file.path, text, extract.sections, room);
 		}
 	}
 
@@ -274,8 +282,12 @@ export async function inspect(
 		'Werkzeuge haben kaum Text. Mit einer Beschreibung findet die Suche sie leichter.'
 	);
 	hint(
+		room.text <= 0 || extract.sections.length >= MAX_SECTIONS,
+		'Sehr viel Text. Die Suche findet nur den vorderen Teil.'
+	);
+	hint(
 		skipped > 0,
-		`${skipped} große ${skipped === 1 ? 'Datei' : 'Dateien'} nicht auf Hinweise geprüft.`
+		`${skipped} große ${skipped === 1 ? 'Datei' : 'Dateien'} nicht auf Hinweise geprüft und nicht in der Suche.`
 	);
 	if (!checks.some((c) => c.level !== 'gut'))
 		checks.push({ level: 'gut', text: 'Keine Auffälligkeiten gefunden.' });

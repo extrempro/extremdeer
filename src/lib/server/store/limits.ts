@@ -21,5 +21,7 @@ export const LIMITS = {
 	/** checked, but not published uploads at the same time */
 	staged: 30,
 	/** uploads nobody published */
-	stagingHours: 24
+	stagingHours: 24,
+	/** search results at once */
+	hits: 100
 } as const;

@@ -269,3 +269,78 @@ describe('portal', () => {
 		expect(lib.db.prepare('SELECT count(*) AS n FROM extract').get()).toEqual({ n: 0 });
 	});
 });
+
+describe('search', () => {
+	const put = async (title: string, page: string, live = true, name = 'a.html') =>
+		lib.publish(await stage(page, name), '', props(title), { folder: null }, live, ME);
+	const titles = (query: string, titleOnly = false) =>
+		lib.search(query, titleOnly).hits.map((h) => h.title.map((p) => p.text).join(''));
+
+	it('finds text in chapters and leads there', async () => {
+		await put(
+			'Technik',
+			'<h1>Technik</h1>Vorwort<h2 id="p">Netzwerkdrucker</h2>Papierstau beheben'
+		);
+		await put('Papier', '<p>Alles über Papier</p>');
+		expect(titles('drucker')).toEqual(['Technik']);
+		expect(titles('papier')).toEqual(['Papier', 'Technik']);
+		expect(titles('papier', true)).toEqual(['Papier']);
+		expect(titles('PAPIER drucker')).toEqual(['Technik']);
+		expect(titles('"papier stau"')).toEqual([]);
+		expect(titles('ueber')).toEqual(['Papier']);
+		expect(titles('')).toEqual([]);
+		const { place } = lib.search('papierstau').hits[0];
+		expect(place).toMatchObject({ path: 'a.html', anchor: 'p' });
+		expect(place!.text[0]).toEqual({ text: 'Papierstau', hit: true });
+	});
+
+	it('forgives a typing mistake and says so', async () => {
+		await put('Drucker einrichten', 'x');
+		expect(lib.search('druker')).toMatchObject({ instead: [['druker', 'Drucker']] });
+		expect(titles('druker')).toEqual(['Drucker einrichten']);
+		expect(lib.search('banane')).toEqual({ hits: [], instead: [] });
+	});
+
+	it('treats what looks like a query language as text', async () => {
+		await put('Prozent', "100% _a_ ' OR 1=1 --");
+		for (const query of ["' or 1=1", '%', '_', '*', '\\', '?1', 'NEAR(', '"', '-x'])
+			expect(() => lib.search(query)).not.toThrow();
+		expect(titles('%')).toEqual(['Prozent']);
+		expect(titles('*')).toEqual([]);
+	});
+
+	it('never finds drafts, trash or old versions', async () => {
+		const id = await put('A', 'Geheimwort eins');
+		await put('Entwurf', 'Geheimwort zwei', false);
+		expect(titles('geheimwort')).toEqual(['A']);
+		lib.publish(await stage('harmlos'), '', props('A'), { item: id }, true, ME);
+		expect(lib.search('geheimwort')).toEqual({ hits: [], instead: [] });
+		lib.restoreVersion(id, lib.versions(id)[1].id, ME);
+		expect(titles('geheimwort')).toEqual(['A']);
+		lib.setLive([id], false, ME);
+		expect(titles('geheimwort')).toEqual([]);
+		lib.setLive([id], true, ME);
+		lib.trash([id], [], ME);
+		expect(titles('geheimwort')).toEqual([]);
+		// Not even as a suggestion
+		expect(lib.search('geheimwor').instead).toEqual([]);
+		lib.purge([id], ME);
+		expect(lib.db.prepare('SELECT count(*) AS n FROM section').get()).toEqual({ n: 1 });
+	});
+
+	it('reads Markdown and old Windows files', async () => {
+		await put('Doku', '# Los\n\n## Müll trennen\n\nBiotonne', true, 'a.md');
+		await put('Alt', Buffer.from('<p>Fr\xfchst\xfcck</p>', 'latin1') as unknown as string);
+		expect(lib.search('biotonne').hits[0].place).toMatchObject({ anchor: 'müll-trennen' });
+		expect(titles('Frühstück')).toEqual(['Alt']);
+	});
+
+	it('stays quick with a lot of text', async () => {
+		const page = '<h2 id="a">Teil</h2>' + 'Wort und noch ein Satz über Drucker. '.repeat(50);
+		for (let i = 0; i < 10; i++) await put(`Buch ${i}`, page.repeat(1000));
+		const start = performance.now();
+		expect(titles('drucker satz fehlt').length).toBe(0);
+		expect(titles('drucker satz noch').length).toBe(10);
+		expect(performance.now() - start).toBeLessThan(3000);
+	});
+});

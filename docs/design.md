@@ -14,6 +14,8 @@ Terminal-Stil: Festbreitenschrift, dunkler Grund, dünne Linien statt Karten. Al
 
 - Acht Farbschemas in `src/schemes.css`, Namen in `src/lib/schemes.ts`; „Nacht“ gilt ab Werk. Ein neues Schema braucht beide Einträge, ein Test prüft die Kontraste.
 - Liste: Emoji (nur wenn es welche gibt), Titel in seiner Farbe, Beschreibung, Art, Datum, Pfeil für die eigene Seite. Am Handy Beschreibung und Art unter dem Titel.
+- Suchzeile als Eingabeaufforderung, Rahmen nur als Linie. Treffer fett und unterstrichen, nie nur farbig.
+- Effekte: nur auf der Liste, nie beim Suchen; ab Werk an. `src/lib/client/matrix.ts`, `crt.ts`.
 - Lesen: wenig Rahmen, der Inhalt bekommt den Platz. Markdown-Seiten übernehmen die Farben des Portals.
 - Logo: `static/logo.svg`, läuft einmal fünf Sekunden und steht dann still; bei „Bewegung reduzieren“ nur das Schlussbild. Favicon: `static/favicon.svg`. Beide selbst gezeichnet.
 - Fußzeile mit der Version am Seitenende, bei kurzen Seiten am unteren Rand. Sie schwebt nicht, sonst verdeckt sie Zeilen und Knöpfe.

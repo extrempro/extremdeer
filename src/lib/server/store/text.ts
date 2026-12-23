@@ -36,3 +36,12 @@ export function cleanEmoji(value: unknown): string {
 	}
 	return text;
 }
+
+/** UTF-8, or what older Windows programs write */
+export function decodeText(data: Buffer): string {
+	try {
+		return new TextDecoder('utf-8', { fatal: true }).decode(data);
+	} catch {
+		return new TextDecoder('windows-1252').decode(data);
+	}
+}

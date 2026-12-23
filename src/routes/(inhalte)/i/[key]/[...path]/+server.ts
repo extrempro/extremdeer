@@ -6,6 +6,7 @@ import { library } from '#lib/server/config.ts';
 import { forwardPage, parseRange } from '#lib/server/delivery.ts';
 import { MAX_MARKDOWN, markdownPage } from '#lib/server/markdown.ts';
 import type { StoredFile } from '#lib/server/store/library.ts';
+import { decodeText } from '#lib/server/store/text.ts';
 import { DOWNLOAD, extension } from '#lib/server/store/types.ts';
 import { SCHEME_KEY, toScheme, type Scheme } from '#lib/schemes.ts';
 import { VERSION } from '#lib/version.ts';
@@ -85,15 +86,6 @@ async function markdown(file: StoredFile, name: string, scheme: Scheme, known: s
 		pages.set(tag, page);
 	}
 	return new Response(page, { headers });
-}
-
-/** UTF-8, or what older Windows editors write */
-function decodeText(data: Buffer): string {
-	try {
-		return new TextDecoder('utf-8', { fatal: true }).decode(data);
-	} catch {
-		return new TextDecoder('windows-1252').decode(data);
-	}
 }
 
 const encodePath = (path: string): string => path.split('/').map(encodeURIComponent).join('/');

@@ -31,3 +31,35 @@ export async function tap(target: Locator) {
 	await target.scrollIntoViewIfNeeded();
 	await target.click();
 }
+
+/** Legt einen Inhalt über die Verwaltung an, in einem eigenen Fenster mit Anmeldung */
+export async function publish(
+	page: Page,
+	name: string,
+	data: string | Buffer,
+	title: string,
+	live = true
+) {
+	const context = await page
+		.context()
+		.browser()!
+		.newContext({ extraHTTPHeaders: { 'X-Example-User': 'ina@example.com' } });
+	const desk = await context.newPage();
+	await desk.goto(`${admin}/verwaltung/hochladen`);
+	await expect(desk.locator('html[data-ready]')).toBeAttached();
+	await desk
+		.locator('#file')
+		.setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(data) });
+	await desk.getByLabel('Titel *').fill(title);
+	await desk.getByLabel('Beschreibung').fill('Kurz erklärt');
+	await desk
+		.getByRole('button', { name: live ? 'Veröffentlichen' : 'Als Entwurf speichern' })
+		.click();
+	await expect(desk).toHaveURL(/\/verwaltung(\?|$)/);
+	await context.close();
+}
+/** Öffnet die Liste im Portal */
+export async function open(page: Page) {
+	await page.goto(portal);
+	await expect(page.locator('html[data-ready]')).toBeAttached();
+}

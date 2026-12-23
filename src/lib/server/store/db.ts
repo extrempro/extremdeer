@@ -76,6 +76,22 @@ const MIGRATIONS = [
 		token TEXT PRIMARY KEY,
 		links TEXT NOT NULL
 	) STRICT, WITHOUT ROWID;
+	`,
+	`
+	-- Text for the search, cut at the headings. \`find\` is the folded spelling (search.ts)
+	CREATE TABLE section (
+		id INTEGER PRIMARY KEY,
+		token TEXT NOT NULL,
+		path TEXT NOT NULL,
+		anchor TEXT NOT NULL,
+		heading TEXT NOT NULL,
+		text TEXT NOT NULL,
+		find_heading TEXT NOT NULL,
+		find_text TEXT NOT NULL
+	) STRICT;
+	CREATE INDEX section_token ON section (token);
+	-- Read everything again after the start, this time with the text
+	DELETE FROM extract;
 	`
 ];
 

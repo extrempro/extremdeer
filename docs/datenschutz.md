@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.3.0
+Stand: Version 0.4.0
 
 | Daten | Zweck | Wo | Wer sieht sie | Speicherdauer |
 |---|---|---|---|---|
@@ -11,6 +11,8 @@ Stand: Version 0.3.0
 
 - Ein Cookie (`schema`): merkt sich das Farbschema, 12 Monate, nur nach eigener Wahl gesetzt, ohne Kennung. Eine Einwilligung ist dafür nicht nötig, weil es nur die gewünschte Einstellung speichert.
 - Das Portal zeigt nie, wer etwas hochgeladen hat, wie die Datei heißt oder in welchem Ordner sie liegt. Beim Herunterladen erscheint der ursprüngliche Dateiname.
+- Ob die Effekte an sind, merkt sich der Browser selbst (lokaler Speicher), nur nach eigener Wahl.
+- Suchwörter speichert die App nicht. Sie stehen aber in der Adresse (`?q=`) und damit im Verlauf des Browsers und, falls eingeschaltet, im Zugriffsprotokoll des Proxys.
 - Keine Auswertung der Aufrufe, keine Personendaten im Log des Containers.
 - Hochgeladene Inhalte können selbst Personendaten enthalten. Dafür ist verantwortlich, wer sie einstellt; lesen kann sie jeder im internen Netz.
 - **[OFFEN]** Das Protokoll hält Handlungen einzelner Personen fest. Mitbestimmung vor dem Start klären.
