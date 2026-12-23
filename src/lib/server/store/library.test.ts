@@ -423,10 +423,19 @@ describe('links', () => {
 		expect(found('tickets.example')).toEqual(['tickets.example.com/neu']);
 		expect(found('tickets')).toHaveLength(1);
 		expect(found('neu', true)).toEqual([]);
-		// Not by what every address has
+		// Not by what every address has, but pasted whole
 		expect(found('https')).toEqual([]);
+		expect(found('https://tickets.example.com/neu')).toHaveLength(1);
 		link('Entwurf', 'https://geheim.example.com/', false);
 		expect(found('geheim')).toEqual([]);
+	});
+
+	it('have a limit and leave no keys in the log', () => {
+		link('Geheim', 'https://example.com/?token=abc123');
+		expect(lib.log(1).entries[0].text).toContain('https://example.com/?…');
+		expect(lib.log(1).entries[0].text).not.toContain('abc123');
+		for (let i = 1; i < LIMITS.links; i++) link(`L${i}`);
+		expect(() => link()).toThrow('Mehr als 1000 Links');
 	});
 
 	it('say in the log when the address changes', () => {

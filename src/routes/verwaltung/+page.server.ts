@@ -1,5 +1,5 @@
 import type { Actions, PageServerLoad } from './$types';
-import { attempt, ids, optionalId } from '#lib/server/action.ts';
+import { attempt, ids, optionalId, readForm } from '#lib/server/action.ts';
 import { backupState, library, origins } from '#lib/server/config.ts';
 import { LIMITS } from '#lib/server/store/limits.ts';
 
@@ -15,7 +15,7 @@ const several = (n: number, one: string, more: string) => (n === 1 ? one : `${n}
 
 export const actions: Actions = {
 	createFolder: async ({ request, locals }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
 		return attempt(() => {
 			const id = library().createFolder(
 				optionalId(form, 'parent'),
@@ -26,14 +26,14 @@ export const actions: Actions = {
 		});
 	},
 	renameFolder: async ({ request, locals }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
 		return attempt(() => {
 			library().renameFolder(ids(form, 'folder')[0], form.get('name'), locals.identity!.name!);
 			return { message: 'Ordner umbenannt.' };
 		});
 	},
 	move: async ({ request, locals }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
 		return attempt(() => {
 			library().move(
 				ids(form, 'item'),
@@ -45,7 +45,7 @@ export const actions: Actions = {
 		});
 	},
 	live: async ({ request, locals }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
 		const live = form.get('live') === '1';
 		return attempt(() => {
 			const items = ids(form, 'item');
@@ -56,7 +56,7 @@ export const actions: Actions = {
 		});
 	},
 	trash: async ({ request, locals }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
 		return attempt(() => {
 			const n = library().trash(ids(form, 'item'), ids(form, 'folder'), locals.identity!.name!);
 			return {
@@ -67,7 +67,7 @@ export const actions: Actions = {
 		});
 	},
 	restore: async ({ request, locals }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
 		return attempt(() => {
 			const items = ids(form, 'item');
 			library().restore(items, locals.identity!.name!);
@@ -75,7 +75,7 @@ export const actions: Actions = {
 		});
 	},
 	purge: async ({ request, locals }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
 		return attempt(() => {
 			const items = ids(form, 'item');
 			library().purge(items, locals.identity!.name!);

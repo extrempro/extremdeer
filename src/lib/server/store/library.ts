@@ -14,7 +14,7 @@ import { search, type Result } from './finder.ts';
 import { Problem } from './problem.ts';
 import { cleanEmoji, cleanText } from './text.ts';
 import { extension, typeOf } from './types.ts';
-import { cleanUrl } from './url.ts';
+import { cleanUrl, withoutQuery } from './url.ts';
 import { cleanPath, dropOuterFolder, listZip, unpack } from './zip.ts';
 
 export type Folder = { id: number; parent: number | null; name: string };
@@ -276,6 +276,11 @@ export class Library {
 	/** An entry that leads to another page. The server itself never opens the address. */
 	createLink(values: LinkProperties, folder: number | null, live: boolean, actor: string): number {
 		this.folder(folder);
+		const { links } = this.db
+			.prepare('SELECT count(*) AS links FROM item WHERE url IS NOT NULL')
+			.get() as { links: number };
+		if (links >= LIMITS.links)
+			throw new Problem(`Mehr als ${LIMITS.links} Links sind nicht möglich, auch im Papierkorb.`);
 		return transaction(this.db, () => {
 			const now = new Date().toISOString();
 			const { lastInsertRowid } = this.db
@@ -297,7 +302,7 @@ export class Library {
 				);
 			this.note(
 				actor,
-				`„${values.title}“: Link auf ${values.url} eingetragen, ${live ? 'veröffentlicht' : 'als Entwurf'}`
+				`„${values.title}“: Link auf ${withoutQuery(values.url)} eingetragen, ${live ? 'veröffentlicht' : 'als Entwurf'}`
 			);
 			return Number(lastInsertRowid);
 		});
@@ -322,7 +327,10 @@ export class Library {
 					id
 				);
 			if (moved)
-				this.note(actor, `„${item.title}“: Adresse von ${item.url} auf ${values.url} geändert`);
+				this.note(
+					actor,
+					`„${item.title}“: Adresse von ${withoutQuery(item.url!)} auf ${withoutQuery(values.url)} geändert`
+				);
 			if (item.title !== values.title)
 				this.note(actor, `„${item.title}“ in „${values.title}“ umbenannt`);
 			else if (!moved) this.note(actor, `„${item.title}“: Eigenschaften geändert`);

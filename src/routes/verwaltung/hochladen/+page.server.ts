@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { attempt, optionalId, toId } from '#lib/server/action.ts';
+import { attempt, optionalId, toId, readForm } from '#lib/server/action.ts';
 import { library } from '#lib/server/config.ts';
 import { readProperties } from '#lib/server/store/library.ts';
 import { LIMITS } from '#lib/server/store/limits.ts';
@@ -28,7 +28,7 @@ export const load: PageServerLoad = ({ url }) => {
 
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
 		return attempt(() => {
 			const live = form.get('live') === '1';
 			const item = optionalId(form, 'item');

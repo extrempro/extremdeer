@@ -23,6 +23,8 @@ export function wordsOf(query: string): string[] {
 		fold(m[1] ?? m[0])
 			.replace(/\s+/g, ' ')
 			.trim()
+			// Pasted from the address bar; entries are kept without it
+			.replace(/^https:\/\//, '')
 	);
 	return [...new Set(words.filter(Boolean))].slice(0, MAX_WORDS);
 }

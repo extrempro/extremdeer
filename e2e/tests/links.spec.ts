@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { admin, check, open, portal, unique } from './helfer.ts';
+import { admin, check, open, PORT, portal, unique } from './helfer.ts';
 
 /** Verwaltung in einem eigenen Fenster mit Anmeldung */
 async function desk(page: Page, path: string) {
@@ -98,4 +98,15 @@ test('Links nur mit Anmeldung und nur über die Verwaltung', async ({ page }) =>
 	expect((await page.goto(`${portal}/verwaltung/link`))?.status()).toBe(404);
 	await page.goto(`${admin}/verwaltung/link`);
 	await expect(page).toHaveURL(/pruefung/);
+	// Ein kaputtes Formular ist kein Serverfehler
+	const answer = await page.request.post(`http://127.0.0.1:${PORT}/verwaltung/link`, {
+		headers: {
+			Host: new URL(admin).host,
+			Origin: admin,
+			'X-Example-User': 'ina@example.com',
+			'Content-Type': 'multipart/form-data; boundary=YY'
+		},
+		data: 'kaputt'
+	});
+	expect(answer.status()).toBe(400);
 });

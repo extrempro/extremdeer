@@ -18,4 +18,11 @@ export const formatSize = (bytes: number): string =>
 export const FILE_KIND = { handbuch: 'Handbuch', werkzeug: 'Werkzeug', doku: 'Doku' } as const;
 export const KIND = { ...FILE_KIND, link: 'Link' } as const;
 /** Where a link leads, short enough for a list */
-export const hostOf = (url: string): string => new URL(url).host;
+export function hostOf(url: string): string {
+	try {
+		return new URL(url).host;
+	} catch {
+		// A browser stricter than the server must not lose the whole list
+		return url;
+	}
+}

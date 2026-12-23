@@ -78,7 +78,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Muss** Hochladen von ZIP, HTML oder Markdown, höchstens 100 MB, entpackt 400 MB und 5.000 Dateien. Ein einzelner äußerer Ordner wird übersprungen
 - **Muss** Titel (Pflicht) und Beschreibung (optional) von Hand, nie aus der Datei übernommen; Art wird vorgeschlagen; Titelfarbe zufällig vorbelegt; Emoji optional
 - **Muss** Prüfung vor dem Veröffentlichen: Startseite, Platzhalter, Dateien und Links von fremden Adressen, Verweise ohne Ziel, Nachladen, Browser-Speicher. Hinweise halten nicht auf, Platzhalter verlangen eine Bestätigung
-- **Umgesetzt in 0.6.0** Links auf andere Seiten eintragen: nur `https`, ohne Zugangsdaten, höchstens 2.000 Zeichen; Ordner, Entwurf, Papierkorb und Protokoll wie bei Dateien, keine Fassungen
+- **Umgesetzt in 0.6.0** Links auf andere Seiten eintragen: nur `https`, ohne Zugangsdaten, höchstens 2.000 Zeichen und 1.000 Links; Ordner, Entwurf, Papierkorb und Protokoll wie bei Dateien, keine Fassungen
 - **Muss** Entwurf oder veröffentlicht. Entwürfe sind unter ihrer Adresse nicht erreichbar
 - **Muss** Die letzten 10 Fassungen je Inhalt mit Wiederherstellen; der Link bleibt gleich
 - **Muss** Download gibt die hochgeladene Datei unverändert zurück

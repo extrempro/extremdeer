@@ -78,7 +78,11 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 
 ## Nachprüfung 0.6.0
 
-NACHPRUEFUNG
+Berührt: Verwaltung (neue Route `/verwaltung/link`), Portal, Suche, Datenbank, Paketdateien. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz und im Browser, nur lokal. Keine Funde der Stufe hoch oder mittel. Hinweise sind umgesetzt und mit Tests abgesichert; ihre Beschreibung folgt nach dem Ausrollen.
+
+Ohne Fund geprüft: Umgehen der Adressprüfung (über eine Million Schreibweisen), HTML in Adresse, Titel und Beschreibung, angezeigtes gegen wirkliches Ziel, Weitergabe der Herkunft, Entwürfe und Papierkorb, Abruf durch den Server, Verwechslung von Link und Datei, fremde Herkunft und fehlende Anmeldung, Sicherung und Datenbank-Update.
+
+Nicht geprüft: echter Proxy, Firefox und Safari, echte Handys.
 
 ## Nachprüfung 0.5.0
 
