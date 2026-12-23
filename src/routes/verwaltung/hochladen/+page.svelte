@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { act } from '#lib/client/act.ts';
 	import { takePending } from '#lib/client/pending.ts';
+	import { propose } from '#lib/client/suggest.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import LeaveGuard from '#lib/components/LeaveGuard.svelte';
 	import PropertyFields, { type Values } from '#lib/components/PropertyFields.svelte';
@@ -36,6 +37,7 @@
 	let problem = $state('');
 	let upload = $state<Upload | null>(null);
 	let start = $state('');
+	let suggested = $state<{ title: string; description: string; from: string } | null>(null);
 	let over = $state(false);
 	let ask = $state(false);
 	let done = $state(false);
@@ -85,6 +87,7 @@
 				upload = answer;
 				start = answer.report.start;
 				if (!data.item) values.kind = answer.report.kind;
+				suggest();
 			} else
 				problem =
 					answer && 'message' in answer
@@ -96,6 +99,19 @@
 			problem = 'Keine Verbindung. Prüfe das Netz und versuche es noch einmal.';
 		};
 		xhr.send(next);
+	}
+
+	/** Only for something new: another version keeps what is there */
+	function suggest() {
+		if (data.item || !upload) return;
+		const found = upload.report.suggestions.find((s) => s.path === start);
+		const next = {
+			title: found?.title ?? '',
+			description: found?.description ?? '',
+			from: 'aus der Datei'
+		};
+		propose(values, next, suggested);
+		suggested = next;
 	}
 
 	async function publish(live: boolean, sure = false) {
@@ -228,13 +244,13 @@
 			{#if !upload.report.start}
 				<div class="field">
 					<label for="start">Startseite *</label>
-					<select id="start" required bind:value={start}>
+					<select id="start" required bind:value={start} onchange={suggest}>
 						<option value="" disabled>Bitte wählen</option>
 						{#each upload.report.starts as path (path)}<option>{path}</option>{/each}
 					</select>
 				</div>
 			{/if}
-			<PropertyFields bind:values limits={data.limits} />
+			<PropertyFields bind:values limits={data.limits} {suggested} />
 			{#if !data.item}
 				<div class="field">
 					<label for="folder">Ordner</label>

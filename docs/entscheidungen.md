@@ -2,6 +2,17 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.8.0 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| Der Server liest die Seite hinter einem Link für den Vorschlag | Auftrag. Der Browser darf fremde Seiten nicht lesen. Ersetzt „Die App ruft Ziele nie ab“ aus 0.6.0. Abgerufen wird nur beim Eintragen, nie danach: weiterhin keine Prüfung auf tote Links. |
+| Interne Adressen grundsätzlich gesperrt, ohne Ausnahmeliste | Sonst ließe sich der Server auf interne Systeme lenken. Folge: Für interne Seiten gibt es keinen Vorschlag. |
+| Namen selbst auflösen und genau mit der geprüften Adresse verbinden | Ein Name kann bei der zweiten Anfrage auf etwas anderes zeigen. |
+| Kein Abruf über einen Internet-Proxy | Der löst Namen selbst auf, die Prüfung der Adresse wäre wirkungslos. |
+| Eigener kleiner Leser für Titel, Überschrift und Absatz | Gebraucht werden drei Angaben, das Ergebnis ist nur Text. Eine Bibliothek wäre eine neue Abhängigkeit für fremde Eingaben. |
+| Vorschlag statt Übernahme | Seitentitel sind oft unbrauchbar. Wer einträgt, sieht und ändert ihn vor dem Speichern. |
+
 ## 0.7.1 – 23.12.2026
 
 | Entscheidung | Grund |

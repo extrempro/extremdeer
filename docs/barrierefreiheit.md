@@ -1,6 +1,6 @@
 # Barrierefreiheit
 
-Ziel: WCAG 2.2 AA. Stand: Version 0.7.1
+Ziel: WCAG 2.2 AA. Stand: Version 0.8.0
 
 | Thema | Stand |
 |---|---|

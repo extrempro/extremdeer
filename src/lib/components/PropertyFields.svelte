@@ -17,8 +17,22 @@
 
 	let {
 		values = $bindable(),
-		limits
-	}: { values: Values; limits: { title: number; description: number; url: number } } = $props();
+		limits,
+		suggested = null,
+		note = '',
+		onurl
+	}: {
+		values: Values;
+		limits: { title: number; description: number; url: number };
+		/** What was proposed and where it comes from. A field says so until somebody changes it */
+		suggested?: { title: string; description: string; from: string } | null;
+		/** How it goes with reading the page behind the address */
+		note?: string;
+		/** The address is complete, as far as one can tell */
+		onurl?: () => void;
+	} = $props();
+	const isSuggested = (name: 'title' | 'description') =>
+		!!suggested?.[name] && suggested[name] === values[name];
 	const uid = $props.id();
 </script>
 
@@ -38,11 +52,14 @@
 			placeholder="https://example.com/seite"
 			aria-describedby="{uid}-url-help"
 			bind:value={values.url}
+			onchange={onurl}
+			onpaste={() => setTimeout(() => onurl?.())}
 		/>
 		<p id="{uid}-url-help" class="muted">
 			Nur https. Alle im internen Netz sehen die Adresse: keine Links mit Zugangsdaten oder
 			persönlichen Schlüsseln.
 		</p>
+		{#if onurl}<p role="status">{note}</p>{/if}
 	</div>
 {/if}
 <div class="field">
@@ -56,7 +73,11 @@
 		aria-describedby="{uid}-title-help"
 		bind:value={values.title}
 	/>
-	<p id="{uid}-title-help" class="muted">So steht der Inhalt in der Liste.</p>
+	<p id="{uid}-title-help" class="muted">
+		So steht der Inhalt in der Liste. {#if isSuggested('title')}<strong>
+				Vorschlag {suggested!.from}
+			</strong>, bitte prüfen.{/if}
+	</p>
 </div>
 <div class="field">
 	<label for="{uid}-description">Beschreibung</label>
@@ -67,7 +88,11 @@
 		maxlength={limits.description}
 		aria-describedby="{uid}-description-help"
 		bind:value={values.description}></textarea>
-	<p id="{uid}-description-help" class="muted">Steht neben dem Titel und wird mit durchsucht.</p>
+	<p id="{uid}-description-help" class="muted">
+		Steht neben dem Titel und wird mit durchsucht. {#if isSuggested('description')}<strong>
+				Vorschlag {suggested!.from}
+			</strong>, bitte prüfen.{/if}
+	</p>
 </div>
 {#if values.kind !== 'link'}<fieldset>
 		<legend>Art</legend>

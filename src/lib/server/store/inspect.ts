@@ -1,12 +1,16 @@
 import { MAX_MARKDOWN, renderMarkdown } from '../markdown.ts';
 import { linksIn, type Link } from './links.ts';
 import { MAX_SECTIONS, MAX_TEXT, sectionsIn, type Section } from './sections.ts';
+import { suggestFromMarkdown, suggestFromPage, type Suggestion } from './suggest.ts';
 import { decodeText, lowerTags } from './text.ts';
 import { extension } from './types.ts';
 
 export type Kind = 'handbuch' | 'werkzeug' | 'doku';
 export type Check = { level: 'gut' | 'hinweis' | 'fehler'; text: string };
 export type Source = { path: string; size: number; read: () => Promise<Buffer> };
+/** Proposals are a convenience, they must not hold up others. The rest goes without */
+const MAX_SUGGESTING_MS = 500;
+
 export type Report = {
 	ok: boolean;
 	kind: Kind;
@@ -15,6 +19,8 @@ export type Report = {
 	/** other pages that could be the first one */
 	starts: string[];
 	placeholders: boolean;
+	/** title and description a page gives itself: of the first page, or of all that could be it */
+	suggestions: ({ path: string } & Suggestion)[];
 	checks: Check[];
 };
 
@@ -153,6 +159,7 @@ export async function inspect(
 		start: '',
 		starts: [],
 		placeholders: false,
+		suggestions: [],
 		checks,
 		...partial
 	});
@@ -199,6 +206,9 @@ export async function inspect(
 		scripts: false,
 		text: 0
 	};
+	const first = new Set(start ? [start] : starts);
+	const suggestions: Report['suggestions'] = [];
+	let suggesting = 0;
 	let scanned = 0;
 	const room = { text: MAX_TEXT };
 	let converted = 0;
@@ -221,6 +231,13 @@ export async function inspect(
 		}
 		scanned += file.size;
 		let text = decodeText(await file.read());
+		const started = performance.now();
+		if (first.has(file.path) && suggesting < MAX_SUGGESTING_MS)
+			suggestions.push({
+				path: file.path,
+				...(type === 'md' ? suggestFromMarkdown(text) : suggestFromPage(text))
+			});
+		suggesting += performance.now() - started;
 		if (type === 'md') {
 			if (file.size <= MAX_MARKDOWN) text = renderMarkdown(text);
 			else large.push(file.path);
@@ -292,5 +309,12 @@ export async function inspect(
 	if (!checks.some((c) => c.level !== 'gut'))
 		checks.push({ level: 'gut', text: 'Keine Auffälligkeiten gefunden.' });
 
-	return report({ ok: true, kind, start, starts, placeholders: found.placeholders.size > 0 });
+	return report({
+		ok: true,
+		kind,
+		start,
+		starts,
+		placeholders: found.placeholders.size > 0,
+		suggestions
+	});
 }
