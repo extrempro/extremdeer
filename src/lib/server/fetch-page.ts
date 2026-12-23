@@ -136,6 +136,13 @@ function get(url: URL, net: Net, signal: AbortSignal): Promise<Answer> {
 			}
 		);
 		call.on('error', fail);
+		// Somebody who wants to change the protocol gets neither an answer nor an error from Node
+		call.on('upgrade', (_, socket) => {
+			socket.destroy();
+			fail(new Error('upgrade'));
+		});
+		// Whatever else may happen: this always ends, otherwise a place would stay taken for good
+		signal.addEventListener('abort', () => fail(signal.reason), { once: true });
 		call.end();
 	});
 }

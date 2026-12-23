@@ -262,6 +262,17 @@ describe('fetchPage', () => {
 		expect(await load('www.example.com')).toBe('x');
 	});
 
+	it('gives the place free again when a page wants another protocol', async () => {
+		answer = (request) =>
+			void request.socket.end(
+				'HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: foo\r\n\r\n'
+			);
+		for (let i = 0; i < 4; i++)
+			await expect(load('www.example.com')).rejects.toThrow('nicht erreichbar');
+		html('x');
+		expect(await load('www.example.com')).toBe('x');
+	});
+
 	it('checks the certificate', async () => {
 		html('x');
 		await expect(

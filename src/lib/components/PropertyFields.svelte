@@ -74,8 +74,9 @@
 		bind:value={values.title}
 	/>
 	<p id="{uid}-title-help" class="muted">
-		So steht der Inhalt in der Liste.{#if isSuggested('title')}
-			<strong>Vorschlag {suggested!.from}</strong>, bitte prüfen.{/if}
+		So steht der Inhalt in der Liste. {#if isSuggested('title')}<strong>
+				Vorschlag {suggested!.from}
+			</strong>, bitte prüfen.{/if}
 	</p>
 </div>
 <div class="field">
@@ -88,8 +89,9 @@
 		aria-describedby="{uid}-description-help"
 		bind:value={values.description}></textarea>
 	<p id="{uid}-description-help" class="muted">
-		Steht neben dem Titel und wird mit durchsucht.{#if isSuggested('description')}
-			<strong>Vorschlag {suggested!.from}</strong>, bitte prüfen.{/if}
+		Steht neben dem Titel und wird mit durchsucht. {#if isSuggested('description')}<strong>
+				Vorschlag {suggested!.from}
+			</strong>, bitte prüfen.{/if}
 	</p>
 </div>
 {#if values.kind !== 'link'}<fieldset>
