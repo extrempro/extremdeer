@@ -25,6 +25,10 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 - **Inhalte mit `Cross-Origin-Resource-Policy: cross-origin`:** Seiten in der Sandbox haben keine Herkunft, ihre eigenen Dateien gelten daher als fremd.
 - **Inline-Skripte in Inhalten erlaubt:** Fertige Handbücher und Werkzeuge brauchen sie. Schutz bietet die Sandbox, nicht das Verbot.
 
+## Nachprüfung CodeQL-Action 4.39.7 (23.12.2026)
+
+Berührt: `.github/workflows/codeql.yml`. Nur die Version des Prüfwerkzeugs ändert sich, von 4.39.5 auf 4.39.7. Der eingetragene Commit gehört zum offiziellen Tag `v4.39.7`. Rechte und Auslöser des Workflows bleiben gleich. Die neue Version schließt eine Lücke, durch die Zugangsdaten für fremde Registrys und Repositorys sichtbar werden konnten; dieses Repo übergibt keine.
+
 ## Nachprüfung 0.1.0 (22.12.2026)
 
 Berührt: alle sicherheitskritischen Pfade (erste Version). Versucht und als Test festgehalten:
