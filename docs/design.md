@@ -15,7 +15,8 @@ Terminal-Stil: Festbreitenschrift, dunkler Grund, dünne Linien statt Karten. Al
 - Acht Farbschemas in `src/schemes.css`, Namen in `src/lib/schemes.ts`; „Nacht“ gilt ab Werk. Ein neues Schema braucht beide Einträge, ein Test prüft die Kontraste.
 - Liste: Kürzel der Art, Emoji (nur wenn es welche gibt), Titel, Beschreibung, Art, Datum, Pfeil für die eigene Seite. Eine Zeile je Inhalt, 32 px, auf Touch-Geräten 48 px; jede zweite Zeile leicht abgesetzt. Unter 1000 px entfällt das Wort für die Art, Screenreader lesen es weiter.
 - Am Handy (bis 700 px) zwei Zeilen: Kürzel, Emoji und Titel, darunter die Beschreibung. Ohne Datum.
-- Die Beschreibung ist auf eine Zeile gekürzt, ganz steht sie im Tooltip und auf der Leseseite. Liegt ein Treffer darin, ist sie ungekürzt.
+- Die Beschreibung ist auf eine Zeile gekürzt, ganz steht sie im Tooltip der Zeile und auf der Leseseite. Liegt ein Treffer darin, ist sie ungekürzt.
+- Die ganze Zeile ist anklickbar: Der Link des Titels liegt über ihr. Pfeil und Fundstelle sind eigene Links und liegen darüber.
 - Links: der Zielrechner steht vor der Beschreibung, bei Treffern in der Adresse die ganze Adresse. Pfeil wie bei Werkzeugen.
 - Kopf: eine Zeile, in der Liste mit Suche und Reihenfolge darin. Am Handy steht die Suche darunter, beides bleibt beim Scrollen stehen; die Farbschemas liegen dort in einer Zeile zum Schieben. In sehr niedrigen Fenstern scrollt der Kopf mit.
 - Suchzeile als Eingabeaufforderung, Rahmen nur als Linie. Treffer fett und unterstrichen, nie nur farbig.

@@ -53,7 +53,7 @@
 		{#each data.items.slice(0, shown) as item (item.key)}
 			{@const tool = item.kind === 'werkzeug' || item.url !== null}
 			{@const place = item.hit?.place}
-			<li>
+			<li title={line(item) || undefined}>
 				<span class="short tint {item.kind}" aria-hidden="true">{SHORT_KIND[item.kind]}</span>
 				{#if item.emoji}<span class="emoji" aria-hidden="true">{item.emoji}</span>{/if}
 				{#if tool}
@@ -73,7 +73,7 @@
 						{@render name(item)}
 					</a>
 				{/if}
-				<span class="about" class:uncut={uncut(item)} title={line(item)}>
+				<span class="about" class:uncut={uncut(item)}>
 					{#if item.url !== null}{@render goal(item)}{item.description
 							? ' · '
 							: ''}{/if}{#if item.hit}<Marked

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { makeZip } from '../../src/lib/server/store/test-zip.ts';
 import { admin, check, content, open, portal, publish, tap, unique } from './helfer.ts';
 
@@ -102,6 +102,41 @@ test('Markdown erscheint gestaltet und in den Farben des Portals', async ({ page
 	await check(tab);
 });
 
+test('Die ganze Zeile öffnet den Inhalt, eigene Links bleiben', async ({ page }) => {
+	const title = unique('Zeile');
+	const word = unique('stelle').replace(' ', '');
+	const body = `<p>${'Vorwort. '.repeat(400)}</p><h2 id="ziel">Ziel</h2><p>${word}</p>`;
+	await publish(page, 'z.html', HTML('Z', body), title);
+	await open(page);
+	/** Klickt auf die Stelle, egal was dort oben liegt */
+	const press = async (target: Locator, modifiers: 'Control'[] = []) => {
+		await target.scrollIntoViewIfNeeded();
+		const { x, y, width, height } = (await target.boundingBox())!;
+		for (const key of modifiers) await page.keyboard.down(key);
+		await page.mouse.click(x + width / 2, y + height / 2);
+		for (const key of modifiers) await page.keyboard.up(key);
+	};
+	const newTab = async (click: Promise<void>) => {
+		const [tab] = await Promise.all([page.context().waitForEvent('page'), click]);
+		await tab.waitForLoadState();
+		const url = tab.url();
+		await tab.close();
+		return url;
+	};
+	const row = line(page, title);
+	expect(await newTab(press(row.locator('.about'), ['Control']))).toContain('/lesen/');
+	expect(await newTab(press(row.locator('.open')))).toContain(`${content}/i/`);
+	await expect(page).toHaveURL(`${portal}/`);
+	await press(row.locator('.short'));
+	await expect(page).toHaveURL(/\/lesen\/\w+$/);
+
+	// Eine gefundene Stelle führt weiter genau dorthin, auch neben der Überschrift
+	await page.goto(`${portal}/?q=${word}`);
+	await expect(page.locator('html[data-ready]')).toBeAttached();
+	await press(row.locator('.passage p'));
+	await expect(page).toHaveURL(/stelle=ziel/);
+});
+
 test('Die Art zeigt sich an Kürzel und Farbe, eine Zeile bleibt eine Zeile', async ({ page }) => {
 	const doc = unique('Doku');
 	const book = unique('Buch');
@@ -116,7 +151,7 @@ test('Die Art zeigt sich an Kürzel und Farbe, eine Zeile bleibt eine Zeile', as
 			.evaluate((e) => getComputedStyle(e).color);
 	expect(await colour(doc)).not.toBe(await colour(book));
 	const about = line(page, book).locator('.about');
-	await expect(about).toHaveAttribute('title', 'Kurz erklärt');
+	await expect(line(page, book)).toHaveAttribute('title', 'Kurz erklärt');
 	await expect(about).toHaveCSS('white-space', 'nowrap');
 	// Ein Schema aus einer Farbe bleibt dabei, das Kürzel reicht
 	await page.getByRole('button', { name: 'Farben' }).click();

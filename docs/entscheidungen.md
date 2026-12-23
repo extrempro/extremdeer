@@ -2,6 +2,12 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.7.1 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| Der Link des Titels überdeckt die Zeile, ohne JavaScript | Mittelklick, Strg-Klick, Kontextmenü und Screenreader funktionieren wie bei jedem Link. Folge: Text in der Zeile lässt sich kaum noch markieren. |
+
 ## 0.7.0 – 23.12.2026
 
 | Entscheidung | Grund |

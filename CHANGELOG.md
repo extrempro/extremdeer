@@ -4,6 +4,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ## Unveröffentlicht
 
+## [0.7.1] – 2026-12-23
+
+### Geändert
+
+- In der Liste ist die ganze Zeile anklickbar, nicht nur der Titel. Der Pfeil und eine gefundene Stelle führen weiter an ihr eigenes Ziel
+
 ## [0.7.0] – 2026-12-23
 
 ### Neu

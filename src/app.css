@@ -556,6 +556,19 @@ mark {
 	text-shadow: 0 0 8px var(--ok);
 }
 
+/* The title is the frame of its signs now, so its link has to reach out to cover the line */
+.glitch {
+	overflow: clip;
+}
+
+.list .glitch .title::before {
+	inset: -100vh -100vw;
+}
+
+.glitch .about {
+	pointer-events: none;
+}
+
 .glitch.g0 {
 	transform: translateX(5px);
 }
@@ -615,6 +628,9 @@ mark {
 	align-items: start;
 	column-gap: var(--gap-3);
 	line-height: 24px;
+	position: relative;
+	/* Nothing in a line may rise above the head */
+	isolation: isolate;
 }
 
 .list.icons li {
@@ -647,6 +663,22 @@ mark {
 
 .list .title {
 	text-decoration-line: none;
+}
+
+/* The title link covers its whole line, a passage only its own part. `::after` belongs to the
+   Matrix error */
+.list .title::before,
+.list .passage a::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+/* Links of their own lie above */
+.list a.open,
+.list .passage {
+	position: relative;
+	z-index: 1;
 }
 
 .list .title:hover {
