@@ -21,13 +21,21 @@ fi
 mapfile -t muster < <(printf '%s\n' "$liste" | grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$')
 # --no-renames: bei Umbenennungen zählen alter und neuer Pfad. -z und
 # core.quotePath=false: Pfade mit Umlauten oder Sonderzeichen unverändert.
-liste_geaendert=$(git -c core.quotePath=false diff -z --no-renames --name-only "$basis"...HEAD | tr '\0' '\n')
-mapfile -t geaendert < <(printf '%s\n' "$liste_geaendert" | grep -v '^$' || true)
+mapfile -d '' -t geaendert < <(git -c core.quotePath=false diff -z --no-renames --name-only "$basis"...HEAD)
+
+# Steuerzeichen in Pfaden täuschen Ausgabe und Vergleich
+for datei in "${geaendert[@]}"; do
+	if [[ "$datei" == *[[:cntrl:]]* ]]; then
+		printf '::error::Pfad mit Steuerzeichen: %q\n' "$datei"
+		exit 1
+	fi
+done
 
 # Symlinks könnten überwachte Pfade auf nicht überwachte umlenken
-symlinks=$(git diff --raw --no-renames "$basis"...HEAD | awk '$2 == "120000" {print $NF}')
+# und Submodule fremden Code einbinden
+symlinks=$(git diff --raw --no-renames "$basis"...HEAD | awk '$2 == "120000" || $2 == "160000" {print $NF}')
 if [ -n "$symlinks" ]; then
-	echo "::error::Pull Request legt Symlinks an oder ändert sie: $symlinks"
+	echo "::error::Pull Request legt Symlinks oder Submodule an oder ändert sie: $symlinks"
 	exit 1
 fi
 
@@ -50,7 +58,8 @@ fi
 echo "Sicherheitskritische Pfade geändert:"
 printf '  %s\n' "${treffer[@]}"
 
-if printf '%s\n' "${geaendert[@]}" | grep -qxF 'docs/sicherheit.md'; then
+# Ergänzt heißt: geändert und noch da, nicht gelöscht
+if ! git diff --quiet "$basis"...HEAD -- docs/sicherheit.md && git cat-file -e HEAD:docs/sicherheit.md 2>/dev/null; then
 	echo "docs/sicherheit.md ist ergänzt."
 	exit 0
 fi

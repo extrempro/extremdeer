@@ -1,14 +1,13 @@
+import type { IncomingMessage } from 'node:http';
+import { PROTOCOL_HEADER } from './headers.ts';
+
 /**
  * Who is managing? The VPN proxy handles the sign-in and may pass the name on in
  * a request header. Which header that is depends on the proxy: IDENTITY_HEADER.
  */
-const SECRET = /authorization|cookie|token|secret|jwt|assertion|signature|session|key|password/i;
-const RELEVANT =
-	/user|mail|name|group|role|identity|subject|remote|forwarded|real-ip|client-ip|auth/i;
-/** Sent by every browser, says nothing about the sign-in */
-const BROWSER = /^(user-agent$|sec-)/i;
-
-export type HeaderInfo = { name: string; value: string; kind: 'value' | 'secret' | 'other' };
+export type Identity =
+	| { name: string; problem: null }
+	| { name: null; problem: 'not-configured' | 'missing' | 'repeated' | 'invalid' };
 
 /** Node reads header bytes as latin1; names with umlauts usually arrive as UTF-8. */
 export function decode(value: string): string {
@@ -16,22 +15,58 @@ export function decode(value: string): string {
 	return text.includes('\uFFFD') ? value : text;
 }
 
-export function readIdentity(headers: Headers, headerName: string | undefined): string | null {
-	if (!headerName) return null;
-	const value = headers.get(headerName)?.trim();
-	return value ? decode(value).slice(0, 200) : null;
+/**
+ * Takes the name only when it is unambiguous: sent once, not too long, no control
+ * or invisible characters. Never repairs a value, a wrong name is worse than none.
+ */
+export function readIdentity(values: string[], headerName: string | undefined): Identity {
+	if (!headerName) return { name: null, problem: 'not-configured' };
+	if (values.length > 1) return { name: null, problem: 'repeated' };
+	const name = decode(values[0] ?? '').trim();
+	if (!name) return { name: null, problem: 'missing' };
+	if (name.length > 200 || /[\p{C}\p{Default_Ignorable_Code_Point}]/u.test(name))
+		return { name: null, problem: 'invalid' };
+	return { name, problem: null };
 }
 
-/** For the check page: what does the proxy send? Secrets are never shown, only their length. */
-export function describeHeaders(headers: Headers): HeaderInfo[] {
+/** All values of a header; Headers would silently join repeated ones with a comma. */
+export function headerValues(
+	request: Request,
+	raw: Pick<IncomingMessage, 'headersDistinct'> | undefined,
+	name: string
+): string[] {
+	if (raw) return raw.headersDistinct[name.toLowerCase()] ?? [];
+	const value = request.headers.get(name);
+	return value === null ? [] : [value];
+}
+
+/** Sent by every browser, says nothing about the sign-in */
+const BROWSER =
+	/^(accept.*|cache-control|connection|content-(length|type)|dnt|host|if-.*|origin|pragma|priority|purpose|referer|sec-.*|te|upgrade-insecure-requests|user-agent)$/;
+/** Only these are shown in plain text, everything else by length */
+const FORWARDING = /^(x-forwarded-(for|host|port|proto)|x-real-ip)$/;
+const PERSON = /(^|-)(user|username|login|upn|e?mail|groups?)$/;
+/** Never in plain text, even if the rest of the name looks harmless */
+const SECRET = /auth[a-z]*ization|cookie|token|secret|session|key|pass|pwd|jwt|cert|otp/;
+/** Longer values are never shown, so the checks below stay cheap */
+const MAX_SHOWN = 500;
+/** Looks like a token, whatever the header is called: JWT or one long unbroken string */
+const TOKEN = /\beyJ|[\w+/=-]{32}/;
+
+export type HeaderInfo = { name: string; value: string; kind: 'value' | 'hidden' | 'other' };
+
+/** For the check page: what does the proxy send? */
+export function describeHeaders(headers: Headers, identityHeader?: string): HeaderInfo[] {
 	return [...headers]
+		.filter(([name]) => name !== PROTOCOL_HEADER)
 		.map(([name, value]): HeaderInfo => {
-			if (SECRET.test(name)) {
-				return { name, value: `vorhanden, ${value.length} Zeichen`, kind: 'secret' };
-			}
-			if (RELEVANT.test(name) && !BROWSER.test(name))
-				return { name, value: decode(value).slice(0, 500), kind: 'value' };
-			return { name, value: '', kind: 'other' };
+			if (BROWSER.test(name)) return { name, value: '', kind: 'other' };
+			const known =
+				name === identityHeader?.toLowerCase() ||
+				((FORWARDING.test(name) || PERSON.test(name)) && !SECRET.test(name));
+			return known && value.length <= MAX_SHOWN && !TOKEN.test(value)
+				? { name, value: decode(value), kind: 'value' }
+				: { name, value: `vorhanden, ${value.length} Zeichen`, kind: 'hidden' };
 		})
 		.sort((a, b) => a.name.localeCompare(b.name));
 }

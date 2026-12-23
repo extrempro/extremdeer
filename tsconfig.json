@@ -12,6 +12,7 @@
 		"src/**/*.js",
 		"src/**/*.svelte",
 		"vite.config.ts",
+		"server.ts",
 		".svelte-kit/ambient.d.ts",
 		".svelte-kit/non-ambient.d.ts",
 		".svelte-kit/types/**/$types.d.ts"

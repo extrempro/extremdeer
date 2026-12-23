@@ -68,15 +68,36 @@ test('Inhalte laufen eingebettet und abgeschottet', async ({ page }) => {
 	await page.goto(admin);
 	const frame = page.frameLocator('iframe');
 	await expect(frame.locator('body[data-done]')).toBeVisible();
-	await expect(frame.locator('li')).toHaveCount(7);
+	await expect(frame.locator('li')).toHaveCount(9);
 	await expect(frame.locator('.bad')).toHaveCount(0);
 });
 
 test('Inhalte laufen als eigene Seite abgeschottet', async ({ page }) => {
 	await page.goto(`${content}/probe`);
 	await expect(page.locator('body[data-done]')).toBeVisible();
-	await expect(page.locator('li')).toHaveCount(6);
+	await expect(page.locator('li')).toHaveCount(8);
 	await expect(page.locator('.bad')).toHaveCount(0);
+});
+
+test('Verwaltung ändert nichts ohne erkannten Namen', async ({ page }) => {
+	await page.goto(admin);
+	const post = (name?: string) =>
+		page.evaluate(
+			async (n) =>
+				(
+					await fetch('/verwaltung', {
+						method: 'POST',
+						body: new URLSearchParams({ a: 'b' }),
+						headers: n ? { 'X-Example-User': n } : {}
+					})
+				).text(),
+			name
+		);
+	expect(await post()).toContain('Kein Anmeldename erkannt');
+	// Mit Namen kommt die Anfrage an der Sperre vorbei; Aktionen gibt es noch nicht
+	const answer = await post('ina@example.com');
+	expect(answer).not.toContain('Kein Anmeldename');
+	expect(answer).not.toContain('Cross-site');
 });
 
 test('Jede Adresse liefert nur ihre eigenen Seiten', async ({ page }) => {
@@ -90,6 +111,7 @@ test('Jede Adresse liefert nur ihre eigenen Seiten', async ({ page }) => {
 		[`${content}/`, 404],
 		[`${content}/verwaltung`, 404],
 		[`${content}/%76erwaltung`, 404],
+		[`http://fremd.localhost:${PORT}/logo.svg`, 421],
 		[`http://fremd.localhost:${PORT}/verwaltung`, 421]
 	];
 	for (const [url, status] of cases) {

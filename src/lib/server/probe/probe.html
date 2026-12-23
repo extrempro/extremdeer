@@ -66,6 +66,7 @@
 				blocked(() => document.cookie),
 				'Cookies sind gesperrt'
 			);
+			report(window.open('/probe') === null, 'Neue Fenster sind gesperrt');
 			if (window.parent !== window) {
 				report(
 					blocked(() => window.parent.document.title),

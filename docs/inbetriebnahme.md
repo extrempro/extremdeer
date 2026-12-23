@@ -22,6 +22,8 @@ Startet er nicht, nennt `docker compose logs app` die fehlende oder falsche Adre
 | Verwaltung | derselbe Container | internes Netz **und** Anmeldung (SSO) |
 | Inhalte | derselbe Container | internes Netz, **ohne** eigene Anmeldung |
 
+- Nur diese drei Hostnamen anlegen, keine Auffangregel für unbekannte.
+- Andere Container auf demselben Docker-Netz erreichen die App am Proxy vorbei. Deshalb nur den Proxy ins selbe Netz nehmen.
 - Der Proxy muss den Hostnamen (`Host`) unverändert weitergeben. Sonst antwortet die App mit 421.
 - Die Inhalte-Adresse braucht dieselben Zugangsregeln wie das Portal. Eine Anmeldeseite davor würde eingebettete Inhalte blockieren.
 
@@ -29,8 +31,9 @@ Startet er nicht, nennt `docker compose logs app` die fehlende oder falsche Adre
 
 1. Verwaltungs-Adresse öffnen und anmelden. Es erscheint die Prüfseite.
 2. Unter „Was der Proxy mitschickt“ das Feld mit deinem Anmeldenamen suchen und seinen **Namen** als `IDENTITY_HEADER` eintragen. Container neu starten: Oben steht jetzt „Erkannt“.
+   Steht dort „Nicht eindeutig“, hängt der Proxy das Feld an, statt es zu ersetzen. Das muss am Proxy geändert werden.
 3. Steht dein Name in keinem Feld, reicht der Proxy ihn nicht weiter. Dann bekommt die Verwaltung in Etappe 2 eine eigene Anmeldung beim Identitätsanbieter.
-4. Unter „Abschottung der Inhalte“ müssen alle sieben Zeilen „gut“ zeigen.
+4. Unter „Abschottung der Inhalte“ müssen alle neun Zeilen „gut“ zeigen. Steht bei WebRTC „FEHLER“, unterstützt der Browser die Sperre nicht (siehe [sicherheit.md](sicherheit.md)). Aktuelles Chrome unterstützt sie.
 
 Gegenprobe: Ein selbst mitgeschicktes Feld darf nicht durchkommen. Mit angemeldetem Browser in den Entwicklerwerkzeugen auf der Prüfseite:
 
@@ -47,7 +50,7 @@ Gegenprobe: Ein selbst mitgeschicktes Feld darf nicht durchkommen. Mit angemelde
 Herkunft eines Images prüfen:
 
 ```bash
-gh attestation verify oci://ghcr.io/extrempro/extremdeer:0.1.0 --owner extrempro
+gh attestation verify oci://ghcr.io/extrempro/extremdeer:<Version> --owner extrempro
 ```
 
 ## Störungen
