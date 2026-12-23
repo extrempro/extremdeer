@@ -1,10 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:https';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchPage, isPublic, type Net } from './fetch-page.ts';
 
@@ -60,7 +57,6 @@ describe('isPublic', () => {
 });
 
 let server: Server;
-let dir: string;
 let net: Net;
 let answer: (request: IncomingMessage, response: ServerResponse) => void;
 let seen: IncomingMessage[] = [];
@@ -81,35 +77,31 @@ const lookup = ((host: string, _: unknown, done: (e: Error | null, all?: unknown
 		: done(new Error('ENOTFOUND'))) as unknown as Net['lookup'];
 
 beforeAll(async () => {
-	dir = mkdtempSync(join(tmpdir(), 'abruf-'));
-	const [key, cert] = [join(dir, 'key.pem'), join(dir, 'cert.pem')];
-	execFileSync(
+	// Key and certificate only exist in memory
+	const pem = execFileSync(
 		'openssl',
-		`req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=example.com -addext subjectAltName=DNS:www.example.com,DNS:andere.example.com -keyout ${key} -out ${cert}`.split(
+		'req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=example.com -addext subjectAltName=DNS:www.example.com,DNS:andere.example.com -keyout - -out -'.split(
 			' '
 		),
-		{ stdio: 'ignore' }
+		{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
 	);
-	server = createServer(
-		{ key: readFileSync(key), cert: readFileSync(cert) },
-		(request, response) => {
-			seen.push(request);
-			answer(request, response);
-		}
-	);
+	const cert = pem.slice(pem.indexOf('-----BEGIN CERTIFICATE'));
+	server = createServer({ key: pem, cert }, (request, response) => {
+		seen.push(request);
+		answer(request, response);
+	});
 	await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
 	net = {
 		lookup,
 		isPublic: (address) => address === '127.0.0.1',
 		port: (server.address() as AddressInfo).port,
-		ca: readFileSync(cert, 'utf8'),
+		ca: cert,
 		timeout: 1500
 	};
 });
 afterAll(() => {
 	server.closeAllConnections();
 	server.close();
-	rmSync(dir, { recursive: true, force: true });
 });
 beforeEach(() => {
 	seen = [];
