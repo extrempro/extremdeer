@@ -76,6 +76,14 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 - Sicherungen auf ein anderes Gerät legen und das Wiederherstellen einmal im Jahr üben.
 - Prüfung nach größeren Änderungen wiederholen.
 
+## Nachprüfung 0.7.1
+
+Berührt: Paketdateien und `.env.example`, nur die Version. Geändert ist die Klickfläche der Liste. Geprüft am 23.12.2026 von einem unabhängigen Prüfer im Browser bei vier Breiten, nur lokal. Keine Sicherheitsfunde.
+
+Ohne Fund geprüft: Klickziele über die ganze Fläche, auch mit Suchtreffern, langen Texten und unter dem fixierten Kopf; angezeigtes gegen wirkliches Ziel; neuer Tab ohne Zugriff zurück und ohne Herkunft; HTML in Titel, Beschreibung und Linkadresse; Tastatur und Fokus.
+
+Nicht geprüft: Firefox und Safari, echte Handys, Screenreader.
+
 ## Nachprüfung 0.7.0
 
 Berührt: Speichern und Lesen der Eigenschaften, Suche und Reihenfolge (`src/lib/server/`), Formulare der Verwaltung, Paketdateien und `.env.example` (nur die Version). Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz und im Browser, nur lokal. Keine Funde der Stufe hoch oder mittel, keine neuen durch diese Änderung.

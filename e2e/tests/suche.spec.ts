@@ -174,6 +174,18 @@ test('Effekte laufen, stören nicht und lassen sich abschalten', async ({ page }
 	await page.clock.runFor(3200);
 	await expect(line).toHaveCount(1);
 	await expect(line.getByRole('link').first()).toHaveAccessibleName(/\w/);
+	// Auch dabei bleibt die ganze Zeile anklickbar
+	const hits = await line.evaluate((row) =>
+		['.short', '.about'].map((part) => {
+			const { x, y, width, height } = row.querySelector(part)!.getBoundingClientRect();
+			return document
+				.elementFromPoint(x + width / 2, y + height / 2)
+				?.closest('a.title')
+				?.closest('li')
+				?.matches('.glitch');
+		})
+	);
+	expect(hits).toEqual([true, true]);
 	await page.clock.runFor(1500);
 	await expect(line).toHaveCount(0);
 

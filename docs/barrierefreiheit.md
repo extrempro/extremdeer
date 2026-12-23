@@ -1,13 +1,13 @@
 # Barrierefreiheit
 
-Ziel: WCAG 2.2 AA. Stand: Version 0.7.0
+Ziel: WCAG 2.2 AA. Stand: Version 0.7.1
 
 | Thema | Stand |
 |---|---|
 | Automatische Prüfung (axe) | alle Seiten in vier Breiten ohne Fund, bei jedem Pull Request |
 | Umbruch bei 320 px | kein waagerechtes Scrollen, geprüft |
 | Tastatur | Sprunglink zum Inhalt, sichtbarer Fokus |
-| Klickflächen | 44 px in Kopf- und Fußzeile; Zeilen der Liste 32 px mit der Maus, am Tablet 48 px, am Handy Titel mindestens 32 px (gefordert: 24 px) |
+| Klickflächen | 44 px in Kopf- und Fußzeile; die ganze Zeile der Liste ist Klickfläche, 32 px mit der Maus, am Tablet 48 px, am Handy zweizeilig |
 | Fixierter Kopf am Handy | verdeckt nie, was den Fokus hat, per Test geprüft; in sehr niedrigen Fenstern scrollt er mit |
 | Gekürzte Beschreibung | Screenreader lesen sie ganz; sichtbar ganz im Tooltip und auf der Leseseite, bei Werkzeugen und Links am Handy nicht |
 | Dialoge | nativ, Fokus hinein und zurück, Esc schließt, Fehler steht im Dialog |

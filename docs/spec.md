@@ -1,6 +1,6 @@
 # extremdeer – Spezifikation
 
-Stand: Version 0.7.0 · 23.12.2026
+Stand: Version 0.7.1 · 23.12.2026
 
 Kennzeichnung: **Muss** – entschieden · **Vorschlag** – noch nicht bestätigt · **Zurückgestellt** – später · **[OFFEN]** – zu entscheiden.
 
@@ -62,6 +62,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Umgesetzt in 0.3.0** Liste im Terminal-Stil mit Titel, Beschreibung, Art, Datum und optionalem Emoji; keine Kategorien
 - **Umgesetzt in 0.7.0** Farbe nach Art, dazu ein Kürzel vor dem Titel: `[HB]` Handbuch, `[WZ]` Werkzeug, `[DO]` Doku, `[↗]` Link. In Bernstein, Grün und Kontrast unterscheidet nur das Kürzel
 - **Umgesetzt in 0.7.0** Kompakte Liste: am PC eine Zeile je Inhalt, am Handy zwei; lange Beschreibungen sind gekürzt. Am Handy bleiben Kopf und Suche beim Scrollen stehen
+- **Umgesetzt in 0.7.1** Die ganze Zeile öffnet den Inhalt; Pfeil und Fundstelle führen weiter an ihr eigenes Ziel
 - **Umgesetzt in 0.4.0** Suche über Titel, Beschreibung und Text der Kapitel, beim Tippen. Alle Wörter müssen vorkommen, Wortteile zählen, „ü“ gleich „ue“, Wortfolge in Anführungszeichen, ein Tippfehler wird verziehen und genannt. Der Treffer führt zur Überschrift. Text, den erst ein Skript erzeugt, findet sie nicht
 - **Umgesetzt in 0.5.0** Eine teure Suche hält andere nicht auf; bei Überlastung bittet die Seite um Geduld
 - **Umgesetzt in 0.6.0** Links öffnen in einem neuen Tab, der Zielrechner steht vor der Beschreibung; die App ruft das Ziel nie ab
