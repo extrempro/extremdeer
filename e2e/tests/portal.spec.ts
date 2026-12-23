@@ -178,6 +178,8 @@ test('Entwürfe und Unbekanntes zeigt das Portal nicht', async ({ page }) => {
 
 test('Kopierknöpfe in Handbüchern gehen auch eingebettet', async ({ page }) => {
 	const title = unique('Kopieren');
+	// Der Testbrowser der CI verbietet Kopieren sonst überall; die Freigabe für den Rahmen zählt weiter
+	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 	const body = `<p>${'Text '.repeat(900)}</p><button onclick="navigator.clipboard.writeText('ssh').then(()=>this.textContent='kopiert',e=>this.textContent=e.name)">Kopieren</button>`;
 	await publish(page, 'k.html', HTML('K', body.replace(/(<p>.*<\/p>)(.*)/s, '$2$1')), title);
 	await open(page);
