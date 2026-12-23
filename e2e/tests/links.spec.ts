@@ -26,7 +26,7 @@ test('Link eintragen, im Portal öffnen, ändern, zurückziehen', async ({ page 
 	await work.getByRole('link', { name: 'Link eintragen' }).click();
 	await expect(work.getByRole('heading', { name: 'Link eintragen' })).toBeVisible();
 	await check(work);
-	await expect(work.getByRole('radio', { name: 'Handbuch' })).toHaveCount(0);
+	await expect(work.getByRole('radio')).toHaveCount(0);
 
 	// Nur https, die Eingaben bleiben stehen
 	await work.getByLabel('Titel *').fill(title);
@@ -62,15 +62,10 @@ test('Link eintragen, im Portal öffnen, ändern, zurückziehen', async ({ page 
 	expect(await follow()).toEqual(['https://tickets.example.com/neu', null]);
 	expect(referrer).toBeUndefined();
 
-	// Suche nach der Adresse, Filter nach der Art
+	// Suche nach der Adresse
 	await page.getByRole('searchbox').fill(`${title} example.com/neu`);
 	await expect(page.locator('.list > li')).toHaveCount(1);
-	await expect(line(page, title).locator('.sub mark')).toHaveText(['tickets', 'example.com/neu']);
-	await page.getByRole('button', { name: 'Filter' }).click();
-	await page.getByLabel('Art').selectOption('link');
-	await expect(line(page, title)).toBeVisible();
-	await page.getByLabel('Art').selectOption('handbuch');
-	await expect(line(page, title)).toHaveCount(0);
+	await expect(line(page, title).locator('.about mark')).toHaveText(['tickets', 'example.com/neu']);
 
 	// Adresse ändern
 	await work.getByRole('link', { name: title }).click();

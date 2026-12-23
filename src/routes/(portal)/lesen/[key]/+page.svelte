@@ -25,7 +25,7 @@
 		<nav class="crumbs" aria-label="Pfad">
 			<a href={resolve('/(portal)')}>Alle Inhalte</a>
 		</nav>
-		<h1 class="tint c{item.color}">
+		<h1 class="tint {item.kind}">
 			{#if item.emoji}<span aria-hidden="true">{item.emoji}&nbsp;</span>{/if}{item.title}
 		</h1>
 		<p class="muted">

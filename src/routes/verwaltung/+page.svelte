@@ -383,7 +383,7 @@
 										</span>
 									{:else if row.item}
 										<a
-											class="tint c{row.item.color}"
+											class="tint {row.item.kind}"
 											href={resolve('/verwaltung/inhalt/[id]', { id: String(row.item.id) })}
 										>
 											{#if row.item.emoji}<span aria-hidden="true">
@@ -435,7 +435,7 @@
 		<aside aria-label="Auswahl">
 			{#if one?.item}
 				{@const item = one.item}
-				<h2 class="tint c{item.color}">{item.title}</h2>
+				<h2 class="tint {item.kind}">{item.title}</h2>
 				{#if item.description}<p>{item.description}</p>{/if}
 				<p class="muted">
 					{#if item.url === null}{item.fileName}<br />{KIND[item.kind]}, Fassung {item.version}<br

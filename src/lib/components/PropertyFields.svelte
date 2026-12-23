@@ -6,12 +6,10 @@
 		/** only for a link */
 		url?: string;
 		emoji: string;
-		color: number;
 	};
 	const EMOJIS = '📘 📗 📕 🛠️ 💻 🖨️ 📞 📧 🌐 🔑 🔒 📅 📊 🎨 🚀 ⚡ 🔥 ⭐ ☕ 🍁 🎸 🦌 🐺 🌲'.split(
 		' '
 	);
-	const COLORS = ['Rot', 'Orange', 'Gelb', 'Grün', 'Türkis', 'Blau', 'Violett', 'Magenta', 'Rosa'];
 </script>
 
 <script lang="ts">
@@ -81,20 +79,6 @@
 			{/each}
 		</div>
 	</fieldset>{/if}
-<fieldset>
-	<legend>Farbe des Titels</legend>
-	<div class="choices">
-		{#each COLORS as label, value (value)}
-			<label class="choice">
-				<input type="radio" name="color" {value} bind:group={values.color} /><span
-					class="tint c{value}"
-				>
-					{label}
-				</span>
-			</label>
-		{/each}
-	</div>
-</fieldset>
 <div class="field">
 	<label for="{uid}-emoji">Emoji</label>
 	<div class="choices">

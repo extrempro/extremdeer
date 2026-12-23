@@ -9,7 +9,7 @@ let dir: string, lib: Library;
 const add = async (title: string, text: string) => {
 	const body = new Blob([text]).stream() as ReadableStream<Uint8Array>;
 	const { token } = await lib.stage(body, 'a.html', 'ina@example.com');
-	const values = { title, description: '', kind: 'handbuch' as const, emoji: '', color: 0 };
+	const values = { title, description: '', kind: 'handbuch' as const, emoji: '' };
 	return lib.publish(token, '', values, { folder: null }, true, 'ina@example.com');
 };
 beforeEach(() => {
@@ -25,10 +25,10 @@ afterEach(() => {
 it('finds the same as without a thread, always what is there now', async () => {
 	const pool = new SearchPool(join(dir, 'extremdeer.db'));
 	const id = await add('Drucker', 'Papierstau');
-	expect(await pool.search('papierstau', false)).toEqual(lib.search('papierstau'));
-	expect((await pool.search('papierstau', false))!.hits).toHaveLength(1);
+	expect(await pool.search('papierstau')).toEqual(lib.search('papierstau'));
+	expect((await pool.search('papierstau'))!.hits).toHaveLength(1);
 	lib.setLive([id], false, 'ina@example.com');
-	expect((await pool.search('papierstau', false))!.hits).toHaveLength(0);
+	expect((await pool.search('papierstau'))!.hits).toHaveLength(0);
 	await pool.close();
 });
 
@@ -37,14 +37,14 @@ it('turns down what is too much and forgets who has left', async () => {
 	const pool = new SearchPool(join(dir, 'extremdeer.db'), { waiting: 3, ms: 5000 });
 	const gone = new AbortController();
 	const all = [
-		pool.search('papier', false),
-		pool.search('papier', false, gone.signal),
-		...Array.from({ length: 5 }, () => pool.search('papier', false))
+		pool.search('papier'),
+		pool.search('papier', gone.signal),
+		...Array.from({ length: 5 }, () => pool.search('papier'))
 	];
 	gone.abort();
 	const found = (await Promise.all(all)).map((r) => r?.hits.length ?? null);
 	expect(found).toEqual([1, null, 1, 1, null, null, null]);
-	expect((await pool.search('papier', false))!.hits).toHaveLength(1);
+	expect((await pool.search('papier'))!.hits).toHaveLength(1);
 	await pool.close();
 });
 
@@ -52,8 +52,8 @@ it('stops a search that takes too long and goes on afterwards', async () => {
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 	await add('Drucker', 'Papierstau');
 	const pool = new SearchPool(join(dir, 'extremdeer.db'), { waiting: 5, ms: 1 });
-	expect(await pool.search('papier', false)).toBeNull();
+	expect(await pool.search('papier')).toBeNull();
 	Object.assign(pool, { limits: { waiting: 5, ms: 5000 } });
-	expect((await pool.search('papier', false))!.hits).toHaveLength(1);
+	expect((await pool.search('papier'))!.hits).toHaveLength(1);
 	await pool.close();
 });

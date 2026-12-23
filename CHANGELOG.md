@@ -4,6 +4,25 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ## Unveröffentlicht
 
+## [0.7.0] – 2026-12-23
+
+### Neu
+
+- Farbe nach Art: Handbuch blau, Werkzeug orange, Doku grün, Link violett, dazu ein Kürzel vor dem Titel. In Bernstein, Grün und Kontrast unterscheidet nur das Kürzel
+- Reihenfolge mit einem Klick umschalten: A–Z oder neueste zuerst, beim Suchen beste oder neueste zuerst
+- Am Handy bleiben Kopf und Suche beim Scrollen stehen
+
+### Geändert
+
+- Kompakte Liste: am PC eine Zeile je Inhalt, am Handy zwei. Lange Beschreibungen sind gekürzt
+- Suche und Reihenfolge stehen am PC mit im Kopf
+- Bei Links steht der Zielrechner vor der Beschreibung
+
+### Entfernt
+
+- Titelfarbe wählen. Bereits gewählte Farben erscheinen nicht mehr, bleiben aber in der Datenbank
+- Filter nach Art und Alter und „Nur in Titeln suchen“. Gespeicherte Adressen mit Filter zeigen die normale Liste
+
 ## [0.6.0] – 2026-12-23
 
 ### Neu
