@@ -339,6 +339,19 @@ describe('when something goes wrong in the middle', () => {
 		expect(await check(data, join(target, list(target)[0]), PASSWORD)).toEqual({ files: 2 });
 	});
 
+	it('takes over a lock left behind, but never one in use', () => {
+		const file = join(data, 'sicherung.sperre');
+		const past = Date.now() / 1000 - 300;
+		writeFileSync(file, 'sichern');
+		utimesSync(file, past, past);
+		const release = lock(data, 'pruefen');
+		expect(readFileSync(file, 'utf8')).toBe('pruefen');
+		expect(() => lock(data, 'sichern')).toThrow('läuft schon');
+		expect(readFileSync(file, 'utf8')).toBe('pruefen');
+		release();
+		expect(readdirSync(data).filter((n) => n.includes('sperre'))).toEqual([]);
+	});
+
 	it('survives deleting for good while it reads', async () => {
 		const ids = await Promise.all(['A', 'B', 'C'].map((t) => add(t, t.repeat(200_000))));
 		const running = backup(data, target, PASSWORD);
