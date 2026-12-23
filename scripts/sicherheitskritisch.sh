@@ -32,9 +32,10 @@ for datei in "${geaendert[@]}"; do
 done
 
 # Symlinks könnten überwachte Pfade auf nicht überwachte umlenken
-symlinks=$(git diff --raw --no-renames "$basis"...HEAD | awk '$2 == "120000" {print $NF}')
+# und Submodule fremden Code einbinden
+symlinks=$(git diff --raw --no-renames "$basis"...HEAD | awk '$2 == "120000" || $2 == "160000" {print $NF}')
 if [ -n "$symlinks" ]; then
-	echo "::error::Pull Request legt Symlinks an oder ändert sie: $symlinks"
+	echo "::error::Pull Request legt Symlinks oder Submodule an oder ändert sie: $symlinks"
 	exit 1
 fi
 
@@ -57,12 +58,11 @@ fi
 echo "Sicherheitskritische Pfade geändert:"
 printf '  %s\n' "${treffer[@]}"
 
-for datei in "${geaendert[@]}"; do
-	if [ "$datei" = "docs/sicherheit.md" ]; then
-		echo "docs/sicherheit.md ist ergänzt."
-		exit 0
-	fi
-done
+# Ergänzt heißt: geändert und noch da, nicht gelöscht
+if ! git diff --quiet "$basis"...HEAD -- docs/sicherheit.md && git cat-file -e HEAD:docs/sicherheit.md 2>/dev/null; then
+	echo "docs/sicherheit.md ist ergänzt."
+	exit 0
+fi
 
 echo "::error file=docs/sicherheit.md::Sicherheitskritische Pfade geändert, aber docs/sicherheit.md nicht ergänzt (Nachprüfung mit unabhängigem Prüfer, siehe CLAUDE.md)."
 exit 1

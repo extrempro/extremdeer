@@ -34,7 +34,7 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 
 ## Nachprüfung 0.1.1 (23.12.2026)
 
-Berührt: Trennung der Adressen, Kopffelder, Prüfseite, Container, Workflows. Anlass war die unabhängige Prüfung von 0.1.0. Alle Ergebnisse sind bearbeitet; die ausführliche Liste folgt, sobald 0.1.1 im Einsatz ist.
+Berührt: Trennung der Adressen, Kopffelder, Prüfseite, Container, Workflows. Anlass war die unabhängige Prüfung von 0.1.0. Der Prüfer hat die Korrekturen in einer zweiten Runde erneut angegriffen, auch diese Ergebnisse sind bearbeitet; die ausführliche Liste folgt, sobald 0.1.1 im Einsatz ist.
 
 ## Nachprüfung CodeQL-Action 4.39.7 (23.12.2026)
 

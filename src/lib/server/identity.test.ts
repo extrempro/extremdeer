@@ -20,6 +20,7 @@ describe('readIdentity', () => {
 	it.each([
 		['direction change', 'anna\u202Enimda'],
 		['zero width', 'an\u200Bna'],
+		['invisible letter', 'anna\u3164'],
 		['control character', 'anna\u0007'],
 		['too long', 'a'.repeat(201)]
 	])('rejects: %s', (_, value) => expect(read(value)).toEqual({ name: null, problem: 'invalid' }));
@@ -40,7 +41,7 @@ describe('describeHeaders', () => {
 	it('shows only the length of everything it does not know', () => {
 		const secret = 'geheim-123';
 		const names =
-			'Authorization Cookie X-Auth-Token X-Forwarded-Access-Token X-Api-Key X-Session Remote-Pass X-Auth-Bearer X-Auth-Code X-Auth-Credential X-Auth-Ticket X-Auth-Request-Sid X-User-Passwd X-User-Pwd X-Remote-User-Otp X-Forwarded-Uri X-Forwarded-Client-Cert X-Forwarded-Saml X-Userinfo'.split(
+			'Authorization Cookie X-Auth-Token X-Forwarded-Access-Token X-Api-Key X-Session Remote-Pass X-Auth-Bearer X-Auth-Code X-Auth-Credential X-Auth-Ticket X-Auth-Request-Sid X-User-Passwd X-User-Pwd X-Remote-User-Otp X-Forwarded-Uri X-Forwarded-Client-Cert X-Forwarded-Saml X-Userinfo X-Session-Name X-Cookie-Name X-Token-Role X-Token-User'.split(
 				' '
 			);
 		const result = shown(names.map((n): [string, string] => [n, secret]));
@@ -50,7 +51,7 @@ describe('describeHeaders', () => {
 	});
 	it('hides tokens even in known fields', () => {
 		const jwt = 'eyJhbGciOiJub25lIn0.e30.';
-		const random = 'a1'.repeat(20);
+		const random = 'ab'.repeat(20);
 		const result = shown(
 			[
 				['X-User', jwt],
@@ -58,6 +59,15 @@ describe('describeHeaders', () => {
 			],
 			'X-User'
 		);
+		expect(result.every((h) => h.kind === 'hidden')).toBe(true);
+	});
+	it('stays fast with very long values', () => {
+		const start = performance.now();
+		const result = shown([
+			['X-User-Email', 'a'.repeat(15_000)],
+			['X-User', 'a.'.repeat(7_500)]
+		]);
+		expect(performance.now() - start).toBeLessThan(50);
 		expect(result.every((h) => h.kind === 'hidden')).toBe(true);
 	});
 	it('shows who and where from, and only names of browser headers', () => {

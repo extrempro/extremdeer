@@ -24,7 +24,8 @@ export function readIdentity(values: string[], headerName: string | undefined): 
 	if (values.length > 1) return { name: null, problem: 'repeated' };
 	const name = decode(values[0] ?? '').trim();
 	if (!name) return { name: null, problem: 'missing' };
-	if (name.length > 200 || /\p{C}/u.test(name)) return { name: null, problem: 'invalid' };
+	if (name.length > 200 || /[\p{C}\p{Default_Ignorable_Code_Point}]/u.test(name))
+		return { name: null, problem: 'invalid' };
 	return { name, problem: null };
 }
 
@@ -44,9 +45,13 @@ const BROWSER =
 	/^(accept.*|cache-control|connection|content-(length|type)|dnt|host|if-.*|origin|pragma|priority|purpose|referer|sec-.*|te|upgrade-insecure-requests|user-agent)$/;
 /** Only these are shown in plain text, everything else by length */
 const FORWARDING = /^(x-forwarded-(for|host|port|proto)|x-real-ip)$/;
-const PERSON = /(^|-)(user|username|login|upn|e?mail|name|groups?|roles?)$/;
-/** Looks like a token, whatever the header is called: JWT or a long random string */
-const TOKEN = /\beyJ|(?=[\w+/=-]*\d)[\w+/=-]{32,}/;
+const PERSON = /(^|-)(user|username|login|upn|e?mail|groups?)$/;
+/** Never in plain text, even if the rest of the name looks harmless */
+const SECRET = /auth[a-z]*ization|cookie|token|secret|session|key|pass|pwd|jwt|cert|otp/;
+/** Longer values are never shown, so the checks below stay cheap */
+const MAX_SHOWN = 500;
+/** Looks like a token, whatever the header is called: JWT or one long unbroken string */
+const TOKEN = /\beyJ|[\w+/=-]{32}/;
 
 export type HeaderInfo = { name: string; value: string; kind: 'value' | 'hidden' | 'other' };
 
@@ -57,9 +62,10 @@ export function describeHeaders(headers: Headers, identityHeader?: string): Head
 		.map(([name, value]): HeaderInfo => {
 			if (BROWSER.test(name)) return { name, value: '', kind: 'other' };
 			const known =
-				FORWARDING.test(name) || PERSON.test(name) || name === identityHeader?.toLowerCase();
-			return known && !TOKEN.test(value)
-				? { name, value: decode(value).slice(0, 500), kind: 'value' }
+				name === identityHeader?.toLowerCase() ||
+				((FORWARDING.test(name) || PERSON.test(name)) && !SECRET.test(name));
+			return known && value.length <= MAX_SHOWN && !TOKEN.test(value)
+				? { name, value: decode(value), kind: 'value' }
 				: { name, value: `vorhanden, ${value.length} Zeichen`, kind: 'hidden' };
 		})
 		.sort((a, b) => a.name.localeCompare(b.name));

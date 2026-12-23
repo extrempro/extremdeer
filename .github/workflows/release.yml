@@ -84,8 +84,11 @@ jobs:
         env:
           BILD: ${{ env.IMAGE }}:${{ needs.version.outputs.neu }}
         run: |
-          if docker manifest inspect "$BILD" >/dev/null 2>&1; then
-            echo "::error::$BILD gibt es schon. Nur die fehlgeschlagenen Jobs wiederholen oder die Version erhöhen."
+          if ANTWORT=$(docker manifest inspect "$BILD" 2>&1); then
+            echo "::error::$BILD gibt es schon. Version in package.json erhöhen."
+            exit 1
+          elif ! grep -qiE 'manifest unknown|no such manifest|not found' <<< "$ANTWORT"; then
+            echo "::error::Registry nicht lesbar, deshalb nichts veröffentlicht: $ANTWORT"
             exit 1
           fi
           docker push "$BILD"

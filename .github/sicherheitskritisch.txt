@@ -7,6 +7,7 @@ server.ts
 src/hooks.server.ts
 src/app.html
 src/lib/server/*
+src/routes/+layout.server.ts
 src/routes/verwaltung/*
 src/routes/(inhalte)/*
 src/routes/health/*

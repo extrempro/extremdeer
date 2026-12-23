@@ -72,6 +72,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - **Muss** Titel (Pflicht) und Beschreibung (optional) von Hand, nie aus der Datei übernommen
 - **Muss** Die letzten 10 Fassungen je Inhalt mit Wiederherstellen; der Link bleibt gleich
 - **Muss** Prüfung beim Hochladen: Größe, Pfade, Inhalt, Startseite, Platzhalter, Verbindungen nach außen
+- **Muss** Inhalte ohne Weiterleitung ausliefern (auch `ordner/` ohne Schrägstrich-Korrektur): Die Sperre nach außen blockiert in Inhalten jede Weiterleitung
 - **Muss** Protokoll, 12 Monate
 - **Prüfseite** (0.1.0): Anmeldename, Kopffelder des Proxys (Geheimnisse nie im Klartext), Abschottung der Inhalte. Entfällt, wenn Etappe 2 fertig ist.
 
