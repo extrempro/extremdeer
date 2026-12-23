@@ -63,6 +63,10 @@ dc exec -T app sh -c 'touch /data/bleibt'
 dc up -d --force-recreate --wait --wait-timeout 120 app || fehler "Neustart gescheitert"
 dc exec -T app sh -c 'test -f /data/bleibt' || fehler "Daten nach Neustart weg"
 
+# Ohne Volume nennt die App den Grund
+ohne=$(timeout 60 docker run --rm --read-only --env-file "$ENV" ghcr.io/extrempro/extremdeer:lokal 2>&1 || true)
+grep -q 'ist nicht beschreibbar. Fehlt das Volume' <<<"$ohne" || fehler "Meldung zum fehlenden Volume fehlt: $ohne"
+
 # Ohne die drei Adressen darf die App nicht starten
 if timeout 20 docker run --rm ghcr.io/extrempro/extremdeer:lokal >/dev/null 2>&1; then
 	fehler "App startet ohne Adressen"

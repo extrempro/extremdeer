@@ -1,6 +1,6 @@
 # extremdeer – Spezifikation
 
-Stand: Version 0.2.0 · 23.12.2026
+Stand: Version 0.3.0 · 23.12.2026
 
 Kennzeichnung: **Muss** – entschieden · **Vorschlag** – noch nicht bestätigt · **Zurückgestellt** – später · **[OFFEN]** – zu entscheiden.
 
@@ -59,11 +59,12 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 
 ### 5.1 Portal
 
-- **Muss** Liste im Terminal-Stil mit Titel, Beschreibung, Art, Datum, Titelfarbe und optionalem Emoji; keine Kategorien
+- **Umgesetzt in 0.3.0** Liste im Terminal-Stil mit Titel, Beschreibung, Art, Datum, Titelfarbe und optionalem Emoji; keine Kategorien
 - **Muss** Suche über Titel, Beschreibung und Text der Kapitel; Filter optional
-- **Muss** Lesen im Portal oder als eigene Seite; Werkzeuge öffnen als eigene Seite
-- **Muss** Links auf fremde Internetseiten sind in Inhalten gesperrt. Das Portal zeigt ihre Adresse zum Kopieren an (Etappe 3)
-- **Muss** Mehrere Farbschemas, wählbar im Browser
+- **Umgesetzt in 0.3.0** Lesen im Portal (`/lesen/<Kennung>`) oder als eigene Seite; Werkzeuge öffnen als eigene Seite in einem neuen Tab. Link kopieren, Original herunterladen
+- **Umgesetzt in 0.3.0** Links auf fremde Internetseiten, Mail- und Telefonadressen sind in Inhalten gesperrt. Das Portal zeigt sie zum Kopieren an, höchstens 200 je Inhalt; Links, die erst ein Skript erzeugt, fehlen
+- **Umgesetzt in 0.3.0** Acht Farbschemas, wählbar im Browser: Nacht (ab Werk), Papier, Sand, Bernstein, Grün, Blau, Beere, Kontrast
+- **Umgesetzt in 0.3.0** Das Portal gibt weder Namen von Personen noch Ordner oder Entwürfe preis
 - **Muss** Animiertes Logo, Matrix-Fehler in der Liste, Röhrenmonitor-Effekt alle 60 Sekunden. Ab Werk an, je Person abschaltbar, bei „Bewegung reduzieren“ aus
 - **Muss** Version in der Fußzeile, führt zu den Neuigkeiten – **umgesetzt in 0.1.0**
 
@@ -87,7 +88,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 - Vorschau für Entwürfe, alte Fassungen und Uploads über eine eigene, nicht erratbare Kennung
 - **Muss** Keine HTTP-Weiterleitung: Die Sperre nach außen blockiert in Inhalten jede. Ordner ohne Schrägstrich schickt eine kleine Seite weiter
 - Unbekannte Dateitypen und PDF nur als Download
-- **[OFFEN]** Markdown erscheint bis Etappe 3 als reiner Text. Für die Darstellung braucht es eine Bibliothek oder einen eigenen kleinen Umwandler
+- **Umgesetzt in 0.3.0** Markdown erscheint gestaltet: Überschriften mit Sprungmarken, Tabellen, Code, Bilder aus dem ZIP, Links zwischen den Dateien. Bei gesperrten Links steht die Adresse dahinter. Über 256 KB als reiner Text
 
 ### 5.3 Zurückgestellt
 
@@ -102,7 +103,7 @@ Rollen und Rechte je Ordner, Mandanten, Bearbeiten im Browser, Statistik über A
 | Etappe | Inhalt | Abnahme | Stand |
 |---|---|---|---|
 | 1 Vorprüfung | Grundgerüst, Workflows, Version, Anmeldung am Proxy, Sandbox | Image aus dem Workflow läuft. Der Anmeldename erscheint auf der Prüfseite. Alle Prüfungen der Abschottung zeigen „gut“. | abgenommen 23.12.2026 |
-| 2 Verwaltung | Hochladen, Prüfung, Ordner, Fassungen, Papierkorb, Protokoll | Ein Handbuch lässt sich hochladen, ersetzen, zurückholen und unverändert herunterladen. | gebaut, Abnahme offen |
-| 3 Portal | Liste, Lesen, eigene Seite, Farbschemas | Am PC und bei 320 px nutzbar. Ab hier einsetzbar. | |
+| 2 Verwaltung | Hochladen, Prüfung, Ordner, Fassungen, Papierkorb, Protokoll | Ein Handbuch lässt sich hochladen, ersetzen, zurückholen und unverändert herunterladen. | im Einsatz seit 23.12.2026 |
+| 3 Portal | Liste, Lesen, eigene Seite, Farbschemas | Am PC und bei 320 px nutzbar. Ab hier einsetzbar. | gebaut, Abnahme offen |
 | 4 Suche und Effekte | Suche mit Textstellen, Filter, Effekte | Suche findet Text in Kapiteln. Effekte lassen sich abschalten. | |
 | 5 Betrieb | Sicherung, Sicherheitsprüfung, Anleitung | Wiederherstellung getestet, keine offenen dringenden Funde. | |

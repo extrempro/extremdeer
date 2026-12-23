@@ -65,6 +65,8 @@ describe('siteForRoute', () => {
 		// New route? Add it here with the address it may be served on.
 		expect(table).toEqual({
 			'/(portal)': 'portal',
+			'/(portal)/herunterladen/[key]': 'portal',
+			'/(portal)/lesen/[key]': 'portal',
 			'/(portal)/neuigkeiten': 'portal',
 			'/verwaltung': 'admin',
 			'/verwaltung/hochladen': 'admin',

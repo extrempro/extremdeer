@@ -4,6 +4,24 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ## Unveröffentlicht
 
+## [0.3.0] – 2026-12-23
+
+### Neu
+
+- Portal zeigt alle veröffentlichten Inhalte als Liste
+- Lesen im Portal oder als eigene Seite, Herunterladen, Link kopieren
+- Werkzeuge öffnen immer als eigene Seite
+- Links nach außen aus einem Inhalt stehen mit Adresse zum Kopieren unter dem Inhalt
+- Markdown erscheint gestaltet, mit Tabellen, Code und Sprungmarken
+- Acht Farbschemas für Portal und Verwaltung, je Browser wählbar
+
+### Geändert
+
+- „Link kopieren“ in der Verwaltung führt ins Portal, bei Werkzeugen direkt zum Werkzeug. Bisherige Links gelten weiter
+- Fehlt das Volume, nennt die App beim Start den Grund statt eines Absturzprotokolls
+- Fußzeile steht am Seitenende, statt über dem Inhalt zu schweben
+- Neue Abhängigkeit `markdown-it`; die Datenbank bekommt eine Tabelle dazu
+
 ## [0.2.0] – 2026-12-23
 
 ### Neu

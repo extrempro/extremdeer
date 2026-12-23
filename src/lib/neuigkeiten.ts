@@ -3,6 +3,16 @@ export type Release = { version: string; date: string; items: string[] };
 /** What people notice in the app, newest first. Technical changes only go into CHANGELOG.md. */
 export const RELEASES: Release[] = [
 	{
+		version: '0.3.0',
+		date: '2026-12-23',
+		items: [
+			'Das Portal zeigt jetzt alle Handbücher, Werkzeuge und Dokus.',
+			'Du kannst direkt im Portal lesen oder jeden Inhalt als eigene Seite öffnen.',
+			'Links auf fremde Seiten stehen unter dem Inhalt, zum Kopieren.',
+			'Acht Farbschemas, zu finden oben rechts unter „Farben“.'
+		]
+	},
+	{
 		version: '0.2.0',
 		date: '2026-12-23',
 		items: [

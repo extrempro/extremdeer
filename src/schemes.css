@@ -1,0 +1,122 @@
+/* Colour schemes. Also inlined into Markdown pages on the content address (src/lib/server/markdown.ts).
+   design.test.ts checks the contrast of every scheme. --tint: lightness and chroma of title colours. */
+:root,
+[data-schema='nacht'] {
+	--bg: #0f1519;
+	--ink: #d8e0e5;
+	--mut: #a7b5bf;
+	--line: #2b3842;
+	--acc: #74d4e0;
+	--ok: #93dcae;
+	--warn: #ffc199;
+	--bad: #ff9b8f;
+	--raise: #1a242b;
+	--field: #a7b5bf;
+	--tint: 0.82 0.12;
+	color-scheme: dark;
+}
+
+[data-schema='papier'] {
+	--bg: #f5f7f8;
+	--ink: #12202a;
+	--mut: #55646f;
+	--line: #cdd6dc;
+	--acc: #006b7a;
+	--ok: #17693a;
+	--warn: #a3430c;
+	--bad: #b3261e;
+	--raise: #e6edf0;
+	--field: #55646f;
+	--tint: 0.46 0.13;
+	color-scheme: light;
+}
+
+[data-schema='sand'] {
+	--bg: #f6efe0;
+	--ink: #3a2c1c;
+	--mut: #6c5737;
+	--line: #d8c8a6;
+	--acc: #8f4310;
+	--ok: #3a661f;
+	--warn: #8f4310;
+	--bad: #a3231a;
+	--raise: #ede2c9;
+	--field: #6c5737;
+	--tint: 0.45 0.12;
+	color-scheme: light;
+}
+
+[data-schema='bernstein'] {
+	--bg: #17110a;
+	--ink: #ffc766;
+	--mut: #c4944c;
+	--line: #4a371c;
+	--acc: #ffe3ad;
+	--ok: #ffe3ad;
+	--warn: #ff9f5a;
+	--bad: #ff9b7d;
+	--raise: #2c2010;
+	--field: #c4944c;
+	--tint: 0.82 0.12;
+	color-scheme: dark;
+}
+
+[data-schema='gruen'] {
+	--bg: #0b140d;
+	--ink: #8fe3a0;
+	--mut: #69b27b;
+	--line: #25402b;
+	--acc: #d2ffd9;
+	--ok: #d2ffd9;
+	--warn: #e0e58a;
+	--bad: #ffab99;
+	--raise: #16281a;
+	--field: #69b27b;
+	--tint: 0.82 0.12;
+	color-scheme: dark;
+}
+
+[data-schema='blau'] {
+	--bg: #0d1b33;
+	--ink: #dce8fb;
+	--mut: #9bb0d1;
+	--line: #2a4270;
+	--acc: #ffd166;
+	--ok: #8fe0c0;
+	--warn: #ffb38a;
+	--bad: #ffa399;
+	--raise: #1b2f52;
+	--field: #9bb0d1;
+	--tint: 0.84 0.11;
+	color-scheme: dark;
+}
+
+[data-schema='beere'] {
+	--bg: #221326;
+	--ink: #f4e4f2;
+	--mut: #bfa1bf;
+	--line: #4e3155;
+	--acc: #ff9ecb;
+	--ok: #a6e3b0;
+	--warn: #ffbd8a;
+	--bad: #ffa399;
+	--raise: #3a2340;
+	--field: #bfa1bf;
+	--tint: 0.84 0.11;
+	color-scheme: dark;
+}
+
+[data-schema='kontrast'] {
+	--bg: #000000;
+	--ink: #ffffff;
+	--mut: #e4e4e4;
+	--line: #8a8a8a;
+	--acc: #ffe600;
+	--ok: #a8ffb8;
+	--warn: #ffd0a8;
+	--bad: #ffb8b0;
+	--raise: #333333;
+	--field: #e4e4e4;
+	--tint: 0.9 0.09;
+	color-scheme: dark;
+}

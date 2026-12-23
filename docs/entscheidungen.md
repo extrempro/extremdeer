@@ -2,6 +2,18 @@
 
 Neueste oben: Entscheidung, Grund, Version.
 
+## 0.3.0 – 23.12.2026
+
+| Entscheidung | Grund |
+|---|---|
+| `markdown-it` für Markdown | Markdown hat viele Sonderfälle, ein eigener Umwandler wäre fehleranfällig. MIT, gepflegt, sechs kleine Unterpakete vom selben Umfeld. |
+| Markdown wird beim Abruf umgewandelt, HTML darin bleibt erhalten | Das Original bleibt unverändert. Die Seite läuft in derselben Sandbox wie jede hochgeladene HTML-Seite, HTML darin bringt also nichts Neues. |
+| Markdown über 256 KB bleibt reiner Text | Eine böswillige Datei könnte den Server sonst sekundenlang beschäftigen. |
+| Links nach außen beim Hochladen auslesen | Das Portal sieht nicht in die Sandbox hinein. Links, die erst ein Skript erzeugt, fehlen deshalb. |
+| Adressen zum Kopieren statt zum Anklicken | Vorgabe seit 0.1.1: Kein Weg führt mit einem Klick aus den Inhalten nach außen. |
+| Farbschema in einem Cookie | Der Server kennt die Farben schon bei der ersten Antwort, nichts blitzt auf. Portal und Verwaltung merken sich ihre Wahl getrennt. |
+| Eingebettete Inhalte dürfen in die Zwischenablage schreiben | Handbücher haben Knöpfe zum Kopieren von Befehlen. Der Browser verlangt dafür einen Klick, Lesen bleibt gesperrt. |
+
 ## 0.2.0 – 23.12.2026
 
 | Entscheidung | Grund |

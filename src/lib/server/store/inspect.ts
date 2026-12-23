@@ -1,3 +1,4 @@
+import { MAX_MARKDOWN, renderMarkdown } from '../markdown.ts';
 import { extension } from './types.ts';
 
 export type Kind = 'handbuch' | 'werkzeug' | 'doku';
@@ -15,8 +16,8 @@ export type Report = {
 };
 
 /** Larger text files are delivered, but not searched for hints */
-const MAX_SCAN = 2 * 1024 * 1024;
-const MAX_SCAN_TOTAL = 40 * 1024 * 1024;
+export const MAX_SCAN = 2 * 1024 * 1024;
+export const MAX_SCAN_TOTAL = 40 * 1024 * 1024;
 
 const PLACEHOLDER =
 	/\[(?:Vorname|Nachname|Name|Firma|Anschrift|Adresse|Straße|PLZ|Ort|Telefon|E-Mail|Mail|Datum|Platzhalter|Ihr|Ihre|Dein|Deine|Hier)\b[^\]\n<]{0,60}\]|\bLorem ipsum\b|\bMustermann\b|\bMusterstraße\b/g;
@@ -184,6 +185,7 @@ export async function inspect(files: Source[], outer: string | null): Promise<Re
 	};
 	let scanned = 0;
 	let skipped = 0;
+	const large: string[] = [];
 	for (const file of files) {
 		const type = extension(file.path);
 		if (!['html', 'htm', 'css', 'js', 'mjs', 'md'].includes(type)) continue;
@@ -192,7 +194,11 @@ export async function inspect(files: Source[], outer: string | null): Promise<Re
 			continue;
 		}
 		scanned += file.size;
-		const text = (await file.read()).toString('utf8');
+		let text = (await file.read()).toString('utf8');
+		if (type === 'md') {
+			if (file.size <= MAX_MARKDOWN) text = renderMarkdown(text);
+			else large.push(file.path);
+		}
 		if (type === 'css') scanStyle(text, found);
 		else if (type === 'js' || type === 'mjs') {
 			found.scripts = true;
@@ -225,7 +231,14 @@ export async function inspect(files: Source[], outer: string | null): Promise<Re
 		found.absolute.size > 0,
 		`Verweise, die mit „/“ beginnen, funktionieren hier nicht: ${list(found.absolute)}.`
 	);
-	hint(found.links.size > 0, `Links auf fremde Seiten sind gesperrt: ${list(found.links)}.`);
+	hint(
+		found.links.size > 0,
+		`Links auf fremde Seiten sind gesperrt: ${list(found.links)}. Das Portal zeigt ihre Adressen zum Kopieren.`
+	);
+	hint(
+		large.length > 0,
+		`Zu groß für die Darstellung (über ${MAX_MARKDOWN / 1024} KB): ${list(large)}. Erscheint als reiner Text.`
+	);
 	hint(
 		found.requests,
 		'Lädt Daten nach (fetch oder ähnlich). Das ist gesperrt, einzelne Funktionen können fehlen.'

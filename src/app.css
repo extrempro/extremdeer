@@ -1,16 +1,7 @@
-/* Terminal look, scheme "Nacht" (docs/design.md). More schemes follow in stage 3. */
-:root {
-	--bg: #0f1519;
-	--ink: #d8e0e5;
-	--mut: #a7b5bf;
-	--line: #2b3842;
-	--acc: #74d4e0;
-	--ok: #93dcae;
-	--warn: #ffc199;
-	--bad: #ff9b8f;
-	--raise: #1a242b;
-	--field: #a7b5bf;
+/* Terminal look (docs/design.md) */
+@import './schemes.css';
 
+:root {
 	--gap-1: 4px;
 	--gap-2: 8px;
 	--gap-3: 12px;
@@ -18,7 +9,6 @@
 	--gap-6: 24px;
 	--gap-8: 32px;
 	--target: 44px;
-	color-scheme: dark;
 }
 
 *,
@@ -28,9 +18,9 @@
 	min-width: 0;
 }
 
-/* Room for the sticky toolbar, the footer and a message above it */
+/* Room for the sticky toolbar and for a message */
 html {
-	scroll-padding: 80px 0 64px;
+	scroll-padding: 80px 0 16px;
 }
 
 html:has(.toast) {
@@ -99,6 +89,35 @@ footer a {
 	color: var(--mut);
 }
 
+.extras {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--gap-1) var(--gap-4);
+}
+
+button.other {
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	cursor: pointer;
+}
+
+.schemes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--gap-1);
+	padding: var(--gap-2) 0;
+	border-bottom: 1px solid var(--line);
+}
+
+.sample {
+	padding: 0 var(--gap-2);
+	border: 1px solid var(--field);
+	background: var(--bg);
+	color: var(--ink);
+}
+
 .other:hover,
 footer a:hover {
 	color: var(--ink);
@@ -112,13 +131,11 @@ main {
 	outline: none;
 }
 
+/* At the end of the page, not floating: it would cover half a line of the list */
 footer {
-	gap: var(--gap-4);
-	position: sticky;
-	bottom: 0;
 	display: flex;
 	justify-content: flex-end;
-	background: var(--bg);
+	gap: var(--gap-4);
 	border-top: 1px solid var(--line);
 	font-size: 14px;
 }
@@ -270,6 +287,11 @@ header nav a[aria-current],
 	text-underline-offset: 4px;
 }
 
+.btn.quiet {
+	gap: var(--gap-2);
+	border-color: transparent;
+}
+
 .btn.primary,
 .btn[aria-pressed='true'] {
 	background: var(--ink);
@@ -380,7 +402,7 @@ input.short {
 
 /* Title colours, same lightness for all */
 .tint {
-	color: oklch(0.82 0.12 var(--hue));
+	color: oklch(var(--tint) var(--hue));
 }
 
 .c0 {
@@ -443,6 +465,105 @@ input.short {
 	height: 1px;
 	overflow: hidden;
 	clip-path: inset(50%);
+}
+
+/* --- Portal: list and reading --- */
+.list {
+	max-width: none;
+	margin: 0 0 var(--gap-4);
+	padding: 0;
+	list-style: none;
+}
+
+.list li {
+	--columns: minmax(0, 40ch) minmax(0, 1fr) 10ch 11ch var(--target);
+	display: grid;
+	grid-template-columns: var(--columns);
+	align-items: center;
+	column-gap: var(--gap-4);
+	min-height: var(--target);
+}
+
+.list.icons li {
+	grid-template-columns: 3ch var(--columns);
+}
+
+.list li:hover {
+	background: var(--raise);
+}
+
+.list a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--target);
+}
+
+.list .title {
+	text-decoration-line: none;
+}
+
+.list .title:hover {
+	text-decoration-line: underline;
+}
+
+.list .about,
+.list .kind,
+.list .day {
+	color: var(--mut);
+}
+
+.list .open {
+	justify-content: center;
+	color: var(--mut);
+	text-decoration: none;
+}
+
+.reader-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	justify-content: space-between;
+	gap: var(--gap-2) var(--gap-6);
+}
+
+.reader-head h1 {
+	margin-bottom: var(--gap-1);
+}
+
+.app:has(.reader) {
+	max-width: 1600px;
+}
+
+.app:has(.reader) main {
+	display: flex;
+	flex-direction: column;
+	padding: var(--gap-2) 0;
+}
+
+/* Uploaded pages without a colour of their own expect white paper */
+.reader {
+	flex: 1;
+	min-height: 75dvh;
+	max-width: none;
+	background: #ffffff;
+	color-scheme: light;
+}
+
+.links li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--gap-1) var(--gap-4);
+	padding: var(--gap-1) 0;
+	border-top: 1px solid var(--line);
+}
+
+.links {
+	max-width: none;
+	margin: 0;
+	padding: 0;
+	list-style: none;
 }
 
 /* --- Explorer --- */
@@ -778,10 +899,6 @@ dialog .buttons {
 		margin-bottom: var(--gap-2);
 	}
 
-	footer {
-		position: static;
-	}
-
 	.actor {
 		display: none;
 	}
@@ -831,6 +948,33 @@ dialog .buttons {
 
 	.log li {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.list li {
+		--columns: minmax(0, 1fr) var(--target);
+		column-gap: 0;
+		padding: var(--gap-1) 0;
+		border-bottom: 1px solid var(--line);
+	}
+
+	/* Description and kind below the title, whatever comes before it */
+	.list .about,
+	.list .kind {
+		grid-column: -3 / -1;
+	}
+
+	.list .open {
+		grid-row: 1;
+		grid-column: -2;
+	}
+
+	.list .day,
+	.list .about:empty {
+		display: none;
+	}
+
+	.reader-head .buttons .btn {
+		flex: 1 1 auto;
 	}
 
 	.checks li {

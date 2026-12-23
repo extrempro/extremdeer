@@ -69,6 +69,13 @@ const MIGRATIONS = [
 		text TEXT NOT NULL
 	) STRICT;
 	CREATE INDEX log_at ON log (at);
+	`,
+	`
+	-- What was read out of a version or an upload. No row: not read yet (Library.readMissing)
+	CREATE TABLE extract (
+		token TEXT PRIMARY KEY,
+		links TEXT NOT NULL
+	) STRICT, WITHOUT ROWID;
 	`
 ];
 

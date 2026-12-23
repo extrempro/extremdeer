@@ -2,14 +2,18 @@
 	import '../app.css';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import SchemePicker from '#lib/components/SchemePicker.svelte';
 	import Toast from '#lib/components/Toast.svelte';
 	import { VERSION } from '#lib/version.ts';
 
 	let { data, children } = $props();
+	let colours = $state(false);
 	const route = $derived(page.route.id ?? '');
 	const actor = $derived((page.data as { actor?: string | null }).actor);
 	// Browser tests wait for this before they click
-	$effect(() => void (document.documentElement.dataset.ready = 'true'));
+	$effect(() => {
+		document.documentElement.dataset.ready = 'true';
+	});
 </script>
 
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
@@ -36,11 +40,16 @@
 			</nav>
 			<span class="actor muted">{actor}</span>
 		{/if}
-		<a class="other" href={data.portal} rel="external">Portal</a>
-	{:else}
-		<a class="other" href={data.admin} rel="external">Verwaltung</a>
 	{/if}
+	<div class="extras">
+		<button class="other" aria-expanded={colours} onclick={() => (colours = !colours)}>
+			Farben
+		</button>
+		{#if data.isAdmin}<a class="other" href={data.portal} rel="external">Portal</a>
+		{:else}<a class="other" href={data.admin} rel="external">Verwaltung</a>{/if}
+	</div>
 </header>
+{#if colours}<SchemePicker saved={data.scheme} />{/if}
 
 <main id="inhalt" tabindex="-1">
 	{@render children()}
