@@ -40,10 +40,17 @@ describe('one address for everything', () => {
 	it('keeps uploaded pages away from all other pages', () => {
 		expect(policy).toMatch(/^sandbox /);
 		expect(policy).not.toContain("'self'");
-		const sources = policy.match(/https:\S+/g)!;
-		expect(new Set(sources)).toEqual(new Set([`${one}/i/`, `${one}/probe/`, one]));
-		expect(policy.match(new RegExp(`${one}(;|$)`, 'g'))).toHaveLength(1);
-		expect(policy).toMatch(new RegExp(`frame-ancestors ${one}$`));
+		const rules = Object.fromEntries(
+			policy.split('; ').map((rule) => {
+				const [name, ...sources] = rule.split(' ');
+				return [name, sources.filter((source) => source.startsWith('https:'))];
+			})
+		);
+		const files = [`${one}/i/`, `${one}/probe/`];
+		for (const kind of ['script', 'style', 'img', 'font', 'media'])
+			expect(rules[`${kind}-src`], kind).toEqual(files);
+		expect(rules['frame-ancestors']).toEqual([one]);
+		expect(Object.values(rules).flat()).toHaveLength(5 * files.length + 1);
 	});
 	it('runs no uploaded file as a script of our own pages', () => {
 		expect(pagePolicy("script-src 'self' 'nonce-x'; img-src 'self'", one, one)).toBe(
