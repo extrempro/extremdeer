@@ -64,7 +64,7 @@ describe('the stand-in for the storage', () => {
 		});
 		window.window = window;
 		window.parent = alone ? window : { postMessage: (message: Sent) => sent.push(message) };
-		runInNewContext(KEEPER.replace(/<\/?script>/g, ''), window);
+		runInNewContext(KEEPER.slice('<script>'.length, -'</script>'.length), window);
 		return {
 			sent,
 			listeners,
