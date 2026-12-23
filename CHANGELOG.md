@@ -4,6 +4,22 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach [
 
 ## Unveröffentlicht
 
+## [0.10.0] – 2026-12-23
+
+### Neu
+
+- Eine Adresse genügt: Verwaltung unter `/verwaltung`, Inhalte unter `/i/…`. Dafür `ADMIN_ORIGIN` und `CONTENT_ORIGIN` leer lassen. Drei getrennte Adressen bleiben möglich und sind strenger
+
+### Sicherheit
+
+- Inhalte laden nur noch aus dem Bereich der Inhalte, Seiten der App nur eigene Skripte
+
+### Betrieb
+
+- Bestehende Einrichtungen laufen unverändert mit drei Adressen weiter. Umstellen: `docs/inbetriebnahme.md`. Mit einer Adresse darf jeder verwalten, der sie öffnen kann und einen Namen mitbringt
+- `docker-compose.yml` geändert: Die beiden Angaben sind nicht mehr Pflicht
+- Datenbank unverändert, zurück auf 0.9.0 geht es mit drei Adressen
+
 ## [0.9.0] – 2026-12-23
 
 ### Neu

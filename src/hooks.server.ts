@@ -1,11 +1,12 @@
+import { dev } from '$app/env';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { identityHeader, library, origins, storageProblem } from '#lib/server/config.ts';
-import { APP_HEADERS, contentHeaders } from '#lib/server/headers.ts';
+import { APP_HEADERS, contentHeaders, pagePolicy } from '#lib/server/headers.ts';
 import { noteRefusal } from '#lib/server/refusals.ts';
 import { headerValues, readIdentity } from '#lib/server/identity.ts';
 import { LIMITS } from '#lib/server/store/limits.ts';
 import { DEFAULT_SCHEME, SCHEME_KEY, SCHEMES, toScheme } from '#lib/schemes.ts';
-import { HEALTH_ROUTE, siteForHost, siteForRoute } from '#lib/server/sites.ts';
+import { HEALTH_ROUTE, siteFor, siteForRoute, sitesForHost } from '#lib/server/sites.ts';
 
 /** Stop right away when the addresses are missing or wrong. */
 export const init: ServerInit = () => {
@@ -56,7 +57,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	if (routeId === HEALTH_ROUTE) return resolve(event);
 
-	const site = siteForHost(all, event.request.headers.get('host') ?? '');
+	const served = sitesForHost(all, event.request.headers.get('host') ?? '');
+	const site = siteFor(served, routeId);
 	if (!site) return plain(421, 'Diese Adresse gehört nicht zu dieser Anwendung.');
 	event.locals.site = site;
 
@@ -115,7 +117,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	for (const [name, value] of Object.entries(APP_HEADERS)) response.headers.set(name, value);
 	const policy = response.headers.get('Content-Security-Policy');
 	if (policy) {
-		response.headers.set('Content-Security-Policy', `${policy}; frame-src ${all.content}`);
+		response.headers.set(
+			'Content-Security-Policy',
+			pagePolicy(policy, dev ? null : all[site], all.content)
+		);
 	}
 	response.headers.set(
 		'Cache-Control',

@@ -2,7 +2,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { baseHeaders, PROTOCOL_HEADER } from './src/lib/server/headers.ts';
 import { noteRefusal } from './src/lib/server/refusals.ts';
 import { LIMITS } from './src/lib/server/store/limits.ts';
-import { HEALTH_ROUTE, readOrigins, siteForHost, singleHost } from './src/lib/server/sites.ts';
+import {
+	HEALTH_ROUTE,
+	readOrigins,
+	siteForPath,
+	sitesForHost,
+	singleHost
+} from './src/lib/server/sites.ts';
 
 /**
  * Small server around the built app. Static files and some redirects are answered
@@ -21,7 +27,7 @@ const { handler } = (await import(new URL('./build/handler.js', import.meta.url)
 
 const server = createServer((req, res) => {
 	const host = singleHost(req.rawHeaders);
-	const site = host === null ? null : siteForHost(origins, host);
+	const site = host === null ? null : siteForPath(sitesForHost(origins, host), req.url ?? '');
 	for (const [name, value] of Object.entries(baseHeaders(origins, site)))
 		res.setHeader(name, value);
 	if (!site && req.url !== HEALTH_ROUTE) {

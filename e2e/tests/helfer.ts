@@ -5,6 +5,8 @@ export const PORT = process.env.PORT ?? '3999';
 export const portal = `http://portal.localhost:${PORT}`;
 export const admin = `http://verwaltung.localhost:${PORT}`;
 export const content = `http://inhalte.localhost:${PORT}`;
+/** Zweite Instanz, in der Portal, Verwaltung und Inhalte dieselbe Adresse haben */
+export const together = `http://deer.localhost:${process.env.PORT_EINE ?? '3997'}`;
 
 export const unique = (name: string) => `${name} ${Math.random().toString(36).slice(2, 8)}`;
 
@@ -38,14 +40,15 @@ export async function publish(
 	name: string,
 	data: string | Buffer,
 	title: string,
-	live = true
+	live = true,
+	at = admin
 ) {
 	const context = await page
 		.context()
 		.browser()!
 		.newContext({ extraHTTPHeaders: { 'X-Example-User': 'ina@example.com' } });
 	const desk = await context.newPage();
-	await desk.goto(`${admin}/verwaltung/hochladen`);
+	await desk.goto(`${at}/verwaltung/hochladen`);
 	await expect(desk.locator('html[data-ready]')).toBeAttached();
 	await desk
 		.locator('#file')

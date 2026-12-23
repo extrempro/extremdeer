@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseHeaders, contentHeaders } from './headers.ts';
+import { baseHeaders, contentHeaders, pagePolicy } from './headers.ts';
 
 const origins = {
 	portal: 'https://portal.example.com',
@@ -28,6 +28,26 @@ describe('contentHeaders', () => {
 	it('may only be framed by portal and admin', () => {
 		expect(policy).toContain(
 			'frame-ancestors https://portal.example.com https://verwaltung.example.com'
+		);
+	});
+});
+
+describe('one address for everything', () => {
+	const one = 'https://deer.example.com';
+	const policy = contentHeaders({ portal: one, admin: one, content: one })[
+		'Content-Security-Policy'
+	];
+	it('keeps uploaded pages away from all other pages', () => {
+		expect(policy).toMatch(/^sandbox /);
+		expect(policy).not.toContain("'self'");
+		const sources = policy.match(/https:\S+/g)!;
+		expect(new Set(sources)).toEqual(new Set([`${one}/i/`, `${one}/probe/`, one]));
+		expect(policy.match(new RegExp(`${one}(;|$)`, 'g'))).toHaveLength(1);
+		expect(policy).toMatch(new RegExp(`frame-ancestors ${one}$`));
+	});
+	it('runs no uploaded file as a script of our own pages', () => {
+		expect(pagePolicy("script-src 'self' 'nonce-x'; img-src 'self'", one, one)).toBe(
+			`script-src ${one}/_app/ 'nonce-x'; img-src 'self'; frame-src ${one}/i/ ${one}/probe`
 		);
 	});
 });

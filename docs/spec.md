@@ -1,6 +1,6 @@
 # extremdeer – Spezifikation
 
-Stand: Version 0.9.0 · 23.12.2026
+Stand: Version 0.10.0 · 23.12.2026
 
 Kennzeichnung: **Muss** – entschieden · **Vorschlag** – noch nicht bestätigt · **Zurückgestellt** – später · **[OFFEN]** – zu entscheiden.
 
@@ -16,7 +16,7 @@ Alle im internen Netz finden HTML-Handbücher, kleine HTML/JavaScript-Werkzeuge 
 |---|---|
 | Inhalt | ein Handbuch, ein Werkzeug oder eine Doku |
 | Fassung | ein hochgeladener Stand eines Inhalts |
-| Adresse | einer der drei Hostnamen: Portal, Verwaltung, Inhalte |
+| Bereich | Portal, Verwaltung oder Inhalte, mit gemeinsamer oder je eigener Adresse (Hostname) |
 
 ### 1.3 Verbindliche Anforderungen
 
@@ -29,16 +29,18 @@ Alle im internen Netz finden HTML-Handbücher, kleine HTML/JavaScript-Werkzeuge 
 
 SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container, fertige Images aus der GitHub Container Registry. Gründe: [entscheidungen.md](entscheidungen.md).
 
-## 2. Drei Adressen
+## 2. Drei Bereiche, eine Adresse
 
-| Adresse | Aufgabe | Zugang |
+| Bereich | Aufgabe | Zugang |
 |---|---|---|
 | Portal | Liste, Suche, Lesen | internes Netz, ohne Anmeldung |
-| Verwaltung | Inhalte verwalten, Protokoll | internes Netz und Anmeldung am Proxy |
+| Verwaltung | Inhalte verwalten, Protokoll | internes Netz, nur mit Namen vom Proxy |
 | Inhalte | nur hochgeladene Dateien | internes Netz, in einer Sandbox |
 
-- **Muss** Jede Route gehört zu genau einer Adresse. Über die anderen antwortet sie wie eine Seite, die es nicht gibt (404). Unbekannte Hostnamen bekommen 421.
-- **Muss** Ohne drei gültige, verschiedene Hostnamen startet die App nicht.
+- **Umgesetzt in 0.10.0** Alle drei liegen unter einer Adresse: Portal unter `/`, Verwaltung unter `/verwaltung`, Inhalte unter `/i/…`. Ob ein Name vom Proxy nötig ist und ob die Sandbox gilt, entscheidet die Route
+- **Umgesetzt in 0.10.0** Als Einstellung bekommt jeder Bereich weiter einen eigenen Hostnamen. Über die anderen antwortet eine Route dann wie eine Seite, die es nicht gibt (404)
+- **Muss** Jede Route gehört zu genau einem Bereich. Unbekannte Hostnamen bekommen 421.
+- **Muss** Ohne gültige Portal-Adresse startet die App nicht, ebenso wenn von Verwaltung und Inhalten nur eine eingetragen ist oder Hostnamen doppelt vorkommen.
 
 ## 3. Rollen und Rechte
 
@@ -49,7 +51,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 
 ## 4. Anmeldung
 
-- **Muss** Die Anmeldung übernimmt der Proxy vor der Verwaltungs-Adresse. Den Namen liest die App aus dem Kopffeld `IDENTITY_HEADER`.
+- **Muss** Die Anmeldung übernimmt der Proxy. Den Namen liest die App aus dem Kopffeld `IDENTITY_HEADER`.
 - **Muss** Ohne erkannten Namen gibt es keine verändernden Funktionen: Die Verwaltung lehnt sie zentral ab (403).
 - **Muss** Der Name gilt nur, wenn das Kopffeld genau einmal ankommt, höchstens 200 Zeichen lang ist und keine unsichtbaren Zeichen enthält.
 - Der Name kommt bei Anmeldung per SSO an, geprüft am 23.12.2026.
@@ -97,7 +99,7 @@ SvelteKit 3, TypeScript strict, Node.js 26, SQLite (ab Etappe 2), ein Container,
 
 ### 5.2.1 Auslieferung der Inhalte
 
-- Adresse `/i/<Kennung>/<Pfad>` auf der Inhalte-Adresse. Die Kennung ist zufällig und bleibt über alle Fassungen gleich
+- Adresse `/i/<Kennung>/<Pfad>` im Bereich Inhalte. Die Kennung ist zufällig und bleibt über alle Fassungen gleich
 - **Umgesetzt in 0.9.0** An ausgelieferte HTML-Seiten hängt die App ein kleines Skript an. Es meldet dem Portal die Stelle und druckt auf dessen Wunsch. Gespeicherte Datei und Download bleiben unverändert
 - Vorschau für Entwürfe, alte Fassungen und Uploads über eine eigene, nicht erratbare Kennung
 - **Muss** Keine HTTP-Weiterleitung: Die Sperre nach außen blockiert in Inhalten jede. Ordner ohne Schrägstrich schickt eine kleine Seite weiter

@@ -3,6 +3,11 @@ export type Release = { version: string; date: string; items: string[] };
 /** What people notice in the app, newest first. Technical changes only go into CHANGELOG.md. */
 export const RELEASES: Release[] = [
 	{
+		version: '0.10.0',
+		date: '2026-12-23',
+		items: ['Portal und Verwaltung können jetzt unter derselben Adresse liegen.']
+	},
+	{
 		version: '0.9.0',
 		date: '2026-12-23',
 		items: [
