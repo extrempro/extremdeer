@@ -52,7 +52,7 @@ Grundlage: OWASP ASVS 5.0.0, Level 2. Vollprüfung am 23.12.2026 für Version 0.
 
 - **Der Server ruft eingetragene Adressen ab:** Das können nur Verwaltende auslösen. Wer eine Adresse einträgt, erfährt, ob der Server sie erreicht und ob ein Name intern vergeben ist. Interne Systeme mit **öffentlicher** Adresse kann die App nicht erkennen; dafür die Regel in der Firewall setzen, siehe [inbetriebnahme.md](inbetriebnahme.md).
 
-- **Inhalte füllen das Fenster unter der Portal-Adresse:** Ein Inhalt könnte so aussehen wie das Portal selbst. Auf dessen Daten kommt er auch dann nicht. Inhalte stellen nur Verwaltende ein.
+- **Inhalte füllen das Fenster unter der Portal-Adresse:** Ein Inhalt könnte so aussehen wie das Portal selbst. Direkt unter `/i/…` geöffnet, kann er bei einer gemeinsamen Adresse auch die Adresszeile auf eine Seite der App umschreiben. Auf dessen Daten kommt er auch dann nicht. Inhalte stellen nur Verwaltende ein.
 - **Namen von Links leiten weiter:** `/<Name>/` eines eingetragenen Links führt auf die fremde Seite. Ziele tragen nur Verwaltende ein.
 
 ## Stand je ASVS-Kapitel
@@ -86,6 +86,19 @@ Version 0.5.0, 23.12.2026. Bewertet je Kapitel, nicht jede einzelne Anforderung.
 - Ausgehend dem Container nur DNS und Port 443 ins Internet erlauben, eigene Netze sperren ([inbetriebnahme.md](inbetriebnahme.md), Schritt 1).
 - Sicherungen auf ein anderes Gerät legen und das Wiederherstellen einmal im Jahr üben.
 - Prüfung nach größeren Änderungen wiederholen.
+
+## Nachprüfung 0.10.0
+
+Berührt: Zuordnung der Anfragen zu den Bereichen, Schutz-Kopffelder, Einrichtung, Container. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz mit einer Adresse und eine mit drei, mit präparierten Inhalten im Browser, nur lokal. Keine Funde der Stufe hoch oder mittel. Kein Weg gefunden, auf dem ein Inhalt Portal oder Verwaltung liest oder ändert oder ohne Sandbox ausgeliefert wird.
+
+| # | Fund (vor der Veröffentlichung) | Schwere | Bezug | Stand |
+|---|---|---|---|---|
+| P1 | Ein direkt geöffneter Inhalt kann die Adresszeile auf eine Seite der App umschreiben und deren Aussehen nachahmen | niedrig | V3 | bewusst so, siehe oben |
+| P2 | Fehlerseiten zu kaputten Adressen unter `/i/` sind Seiten der App und tragen keine Sandbox; sie enthalten nichts Hochgeladenes | Info | V3 | bewusst so |
+
+Ohne Fund geprüft: rund 4900 Anfragen mit verschiedenen Methoden, Schreibweisen des Pfads, Teilabrufen und Zwischenspeicher; aus einem Inhalt heraus Cookies, Speicher, Worker, Anfragen, Formulare, neue Fenster, umgebende Seite; hochgeladene Dateien als Skript der App; Änderungen von fremder Herkunft; fehlender, doppelter und unlesbarer Anmeldename; falsche und doppelte Hostnamen; Trennung bei drei Adressen.
+
+Nicht geprüft: Firefox und Safari, echter Proxy samt Zwischenspeicher, HTTPS.
 
 ## Nachprüfung 0.9.0
 
