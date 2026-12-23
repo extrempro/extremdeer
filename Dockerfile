@@ -19,6 +19,7 @@ COPY --from=build --chown=node:node /app/package.json ./package.json
 COPY --from=build --chown=node:node /app/server.ts /app/backup.ts ./
 # Läuft ohne Bau: server.ts, backup.ts und die Suche in einem eigenen Thread
 COPY --from=build --chown=node:node /app/src/lib/server ./src/lib/server
+COPY --from=build --chown=node:node /app/src/lib/fold.ts ./src/lib/fold.ts
 # npm wird zur Laufzeit nicht gebraucht: entfernen (weniger Angriffsfläche).
 # apk upgrade: Sicherheitskorrekturen von Alpine, auch wenn das Basis-Image noch älter ist.
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
