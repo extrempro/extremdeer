@@ -1,4 +1,5 @@
 import { decodeEntities } from './entities.ts';
+import { cut, lowerTags } from './text.ts';
 
 /** A piece of a page below one heading: what the search finds and links to */
 export type Section = { path: string; anchor: string; heading: string; text: string };
@@ -6,6 +7,10 @@ export type Section = { path: string; anchor: string; heading: string; text: str
 /** Enough for thick books, and an end for hostile files */
 export const MAX_SECTIONS = 3000;
 export const MAX_TEXT = 2 * 1024 * 1024;
+/** Long chapters become several pieces, so that showing a place never needs all of the text */
+export const MAX_PIECE = 4000;
+/** Repeated at the start of the next piece: words in a row are found across the cut */
+const OVERLAP = 100;
 
 /** Menus and code would only be noise in the results */
 const SILENT = new Set([
@@ -38,7 +43,7 @@ export function sectionsIn(
 	into: Section[],
 	room = { text: MAX_TEXT }
 ): void {
-	const lower = page.toLowerCase();
+	const lower = lowerTags(page);
 	let anchor = '';
 	/** Id of a section whose heading is still to come */
 	let ahead = '';
@@ -48,11 +53,19 @@ export function sectionsIn(
 	let inside: 'text' | 'heading' | 'title' = 'text';
 
 	const close = () => {
-		const text = clean(parts.join('')).slice(0, Math.max(0, room.text));
+		let text = cut(clean(parts.join('')), Math.max(0, room.text));
 		parts = [];
-		if ((text || heading) && into.length < MAX_SECTIONS) {
-			room.text -= text.length + heading.length;
-			into.push({ path, anchor, heading: heading || title, text });
+		let first = true;
+		while ((text || (first && heading)) && into.length < MAX_SECTIONS) {
+			const long = text.length > MAX_PIECE;
+			const end = long ? text.lastIndexOf(' ', MAX_PIECE) : -1;
+			const piece = long ? cut(text, end > MAX_PIECE / 2 ? end : MAX_PIECE) : text;
+			room.text -= piece.length + heading.length;
+			into.push({ path, anchor, heading: heading || title, text: piece });
+			if (!long) break;
+			const back = text.indexOf(' ', piece.length - OVERLAP);
+			text = text.slice(back > 0 && back < piece.length ? back + 1 : piece.length);
+			first = false;
 		}
 		heading = '';
 	};
@@ -86,7 +99,7 @@ export function sectionsIn(
 			continue;
 		}
 		if (tag === 'title') {
-			if (closing) title = clean(parts.join('')).slice(0, 300);
+			if (closing) title = cut(clean(parts.join('')), 300);
 			parts = [];
 			continue;
 		}
@@ -97,7 +110,7 @@ export function sectionsIn(
 				: /\sid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(
 						page.slice(open, Math.min(end + 1, open + 2000))
 					);
-			const name = id ? decodeEntities(id[1] ?? id[2] ?? id[3]).slice(0, 200) : '';
+			const name = id ? cut(decodeEntities(id[1] ?? id[2] ?? id[3]), 200) : '';
 			if (level && !closing) {
 				close();
 				anchor = name || ahead || anchor;
@@ -106,7 +119,7 @@ export function sectionsIn(
 				continue;
 			}
 			if (level && inside === 'heading') {
-				heading = clean(parts.join('')).slice(0, 300);
+				heading = cut(clean(parts.join('')), 300);
 				parts = [];
 				inside = 'text';
 				continue;

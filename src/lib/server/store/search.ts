@@ -1,3 +1,5 @@
+import { cut } from './text.ts';
+
 /**
  * One spelling for text and search words: small letters, no accents, ä as ae and
  * so on. "Übersicht", "uebersicht" and "ÜBERSICHT" are the same.
@@ -16,7 +18,7 @@ export const MAX_QUERY = 100;
 
 /** Splits what somebody typed. Words in quotes stay together. */
 export function wordsOf(query: string): string[] {
-	const found = query.slice(0, MAX_QUERY).matchAll(/["„“”]([^"„“”]+)["„“”]?|[^\s"„“”]+/gu);
+	const found = cut(query, MAX_QUERY).matchAll(/["„“”]([^"„“”]+)["„“”]?|[^\s"„“”]+/gu);
 	const words = [...found].map((m) =>
 		fold(m[1] ?? m[0])
 			.replace(/\s+/g, ' ')
@@ -102,6 +104,9 @@ function almost(a: string, b: string): boolean {
 	);
 }
 
+/** Words looked at for one typing mistake */
+const MAX_COMPARED = 20_000;
+
 /**
  * For a word nobody wrote: the closest one that exists, also as the start of a longer
  * one. `use` is what to search for, `show` the word as it is written.
@@ -112,8 +117,10 @@ export function closest(
 ): { use: string; show: string } | null {
 	if (word.length < 4 || word.includes(' ')) return null;
 	let best: { use: string; show: string } | null = null;
+	let left = MAX_COMPARED;
 	for (const text of texts) {
 		for (const [show] of text.matchAll(/[\p{L}\p{N}\p{M}]+/gu)) {
+			if (--left < 0) return best;
 			const other = fold(show);
 			if (almost(word, other)) return { use: other, show };
 			if (best || other.length <= word.length) continue;

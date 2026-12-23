@@ -336,11 +336,21 @@ describe('search', () => {
 	});
 
 	it('stays quick with a lot of text', async () => {
-		const page = '<h2 id="a">Teil</h2>' + 'Wort und noch ein Satz über Drucker. '.repeat(50);
-		for (let i = 0; i < 10; i++) await put(`Buch ${i}`, page.repeat(1000));
-		const start = performance.now();
-		expect(titles('drucker satz fehlt').length).toBe(0);
-		expect(titles('drucker satz noch').length).toBe(10);
-		expect(performance.now() - start).toBeLessThan(3000);
+		// One endless chapter, and very many short ones
+		const words = 'Wort und noch ein Satz über Drucker. ';
+		for (let i = 0; i < 5; i++) await put(`Dick ${i}`, `<h1>Buch</h1>${words.repeat(55_000)}`);
+		for (let i = 0; i < 5; i++)
+			await put(`Viel ${i}`, `<h2 id="a">Teil ${i} von vielen</h2>${words}`.repeat(2900));
+		for (const [query, count] of [
+			['drucker', 10],
+			['a', 10],
+			['satz noch ein', 10],
+			['qqqa qqqb qqqc qqqd qqqe qqqf qqqg qqqh', 0]
+		] as const) {
+			const start = performance.now();
+			expect(titles(query), query).toHaveLength(count);
+			const took = performance.now() - start;
+			expect(took, query).toBeLessThan(1500);
+		}
 	});
 });

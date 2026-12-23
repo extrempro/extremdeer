@@ -32,6 +32,7 @@ it('reads only what it knows', () => {
 		titleOnly: false
 	});
 	expect(read(`q=${'x'.repeat(500)}`).q).toHaveLength(100);
+	expect(read(`q=${'x'.repeat(99)}🦌`).q).toBe('x'.repeat(99));
 });
 
 it('sorts and filters', () => {

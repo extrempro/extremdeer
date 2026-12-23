@@ -43,7 +43,13 @@ Eine vollständige Prüfung nach ASVS folgt in Etappe 5.
 
 ## Nachprüfung 0.4.0
 
-NACHPRUEFUNG
+Berührt: Suche, Auslesen der Inhalte, Leseseite, Datenbank, Paketdateien. Geprüft am 23.12.2026 von einem unabhängigen Prüfer gegen eine laufende Instanz und im Browser, nur lokal. Behebbare Funde sind behoben und mit Tests abgesichert; ihre Beschreibung folgt nach dem Ausrollen.
+
+Ohne Fund geprüft: SQL-Injection über die Suche; HTML in Suchwörtern, Textstellen, Überschriften und Sprungmarken; Entwürfe, Zurückgezogenes, Papierkorb und ältere Fassungen über Treffer, Trefferzahl, Vorschläge und Antwortzeit; Sprünge nach außen oder in fremde Inhalte; Trennung der drei Adressen; präparierte ZIP-Dateien; fehlerhafte Parameter.
+
+Nicht geprüft: Verhalten hinter dem echten Proxy, HTTPS, automatisches Löschen im Zeitsprung, Dauerlast.
+
+- **Suche ohne Begrenzung je Person:** Wer das Portal erreicht, kann beliebig oft suchen. Eine Suche dauert bei 20 MB Text unter 0,2 Sekunden.
 
 ## Nachprüfung 0.3.0
 

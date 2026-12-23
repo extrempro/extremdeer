@@ -1,7 +1,7 @@
 import { MAX_MARKDOWN, renderMarkdown } from '../markdown.ts';
 import { linksIn, type Link } from './links.ts';
 import { MAX_SECTIONS, MAX_TEXT, sectionsIn, type Section } from './sections.ts';
-import { decodeText } from './text.ts';
+import { decodeText, lowerTags } from './text.ts';
 import { extension } from './types.ts';
 
 export type Kind = 'handbuch' | 'werkzeug' | 'doku';
@@ -89,7 +89,7 @@ function scanStyle(text: string, found: Found): void {
 
 /** Walks through the tags once, without a real parser: good enough for hints. */
 function scanPage(path: string, text: string, paths: Set<string>, found: Found): void {
-	const lower = text.toLowerCase();
+	const lower = lowerTags(text);
 	const visible: string[] = [];
 	let at = 0;
 	while (at < text.length) {

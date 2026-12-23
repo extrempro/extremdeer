@@ -1,3 +1,4 @@
+import { cut } from './store/text.ts';
 import type { LiveItem } from './store/library.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -18,7 +19,7 @@ const oneOf = <T extends string>(all: readonly T[], value: string | null, other:
 
 /** Reads the address. Anything unknown counts as not chosen. */
 export const readFilter = (params: URLSearchParams, maxQuery: number): Filter => ({
-	q: (params.get('q') ?? '').slice(0, maxQuery),
+	q: cut(params.get('q') ?? '', maxQuery),
 	kind: oneOf(KINDS, params.get('art'), ''),
 	age: oneOf(Object.keys(AGES) as (keyof typeof AGES)[], params.get('alter'), ''),
 	order: oneOf(ORDERS, params.get('folge'), 'treffer') || 'treffer',
